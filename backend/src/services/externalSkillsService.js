@@ -1468,6 +1468,19 @@ export function autoDetectEngineAndSkill({
     for (const spec of ALL_SKILLS) {
       let score = 0;
       const matched = [];
+
+      // Highest priority: explicit skill name / shortName / id mentioned in prompt (e.g. "Cartoon Kit 3D", "Mythology Puppet")
+      const cleanIdPhrase = spec.id.replace(/_/g, ' ');
+      if (
+        matchesKeyword(text, spec.id) ||
+        matchesKeyword(text, cleanIdPhrase) ||
+        (spec.shortName && matchesKeyword(text, spec.shortName.toLowerCase())) ||
+        (spec.name && text.includes(spec.name.toLowerCase()))
+      ) {
+        score += 18.0;
+        matched.push(`explicit "${spec.shortName}"`);
+      }
+
       for (const kw of spec.keywords || []) {
         if (matchesKeyword(text, kw)) {
           const weight = kw.includes(' ') ? 3.8 : 2.0;
