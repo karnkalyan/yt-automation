@@ -284,12 +284,21 @@ export async function renderMultiClipsFromYouTubeUrl({
       totalDuration = Math.max(probedDuration || sourceMeta.duration || targetClipDur, targetClipDur);
     }
 
-    // Compute default evenly-spaced non-overlapping timestamps as safe anchors
+    // Compute default evenly-spaced non-overlapping timestamps INSIDE the main content body
+    // (skipping the opening intro bumper and final ~25s YouTube end-screen/outro!)
     const effectiveClipDur = Math.min(targetClipDur, Math.max(10, totalDuration));
-    const maxStart = Math.max(0, totalDuration - effectiveClipDur);
+    const outroMargin =
+      totalDuration > effectiveClipDur + 30
+        ? Math.min(25, Math.max(15, Math.round(totalDuration * 0.1)))
+        : 0;
+    const minStart = totalDuration > effectiveClipDur + 45 ? 6 : 0;
+    const maxStart = Math.max(minStart, totalDuration - effectiveClipDur - outroMargin);
     const defaultStarts = Array.from({ length: count }, (_, idx) => {
-      if (count === 1 || maxStart === 0) return 0;
-      return Math.round((maxStart * idx) / (count - 1));
+      if (maxStart <= minStart) return minStart;
+      if (count === 1) return Math.round(minStart + (maxStart - minStart) * 0.25);
+      // Spread across 15%..85% of safe content range so we never hit 0s intro or end-screen outro
+      const frac = 0.12 + (0.76 * idx) / (count - 1);
+      return Math.round(minStart + (maxStart - minStart) * frac);
     });
 
     // 2. Ask Gemini to generate N unique, high-CTR viral clip packages (own Title, Description & 15 Viral Tags)
@@ -313,7 +322,8 @@ SUGGESTED NON-OVERLAPPING START TIMES (sec): ${JSON.stringify(defaultStarts)}
 
 Generate EXACTLY ${count} distinct, high-retention clip packages.
 RULES:
-- Each clip MUST have a unique startSeconds between 0 and ${maxStart} (non-overlapping, distinct moments).
+- Each clip MUST have a unique startSeconds between ${minStart} and ${maxStart} (non-overlapping, distinct moments).
+- NEVER pick timestamps in the final ${outroMargin} seconds (YouTube end-screen/outro) or opening logo bumper.
 - Write ORIGINAL, high-CTR curiosity titles (<= 60 chars, include #Shorts for YouTube, concrete number/hook, zero filler).
 - Write "hookBanner": a 3-to-5 word ALL-CAPS visual hook banner to display in the first 3 seconds (e.g. "WAIT FOR THE GLITCH").
 - Write "commentQuestion": a short 1-sentence question asking viewers to debate in the comments (proven driver of replay + Shorts shelf push).
