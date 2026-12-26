@@ -1088,7 +1088,64 @@ function validateSceneCode(html, sceneId, { isVertical = false, require3D = fals
   if (missingIds.length > 0) {
     return `Script animates non-existent element IDs (${[...new Set(missingIds)].slice(0, 4).join(', ')}) which would leave the scene blank! Ensure every animated #id matches an exact id="..." in HTML.`;
   }
+
+  // Reject giant vertical stretched overlay bars / toasts / ribbons that cover headlines!
+  if (/(?:toast|badge|pill|ribbon|banner|callout|notif)[^{]*\{[^}]*(?:height\s*:\s*100%|top\s*:\s*0[^}]*bottom\s*:\s*0)/i.test(cssText)) {
+    return 'BANNED full-height vertical toast/ribbon/badge CSS! Every badge/toast/ribbon MUST use compact height:auto; width:fit-content; inside normal flex flow so it never creates giant vertical bars covering the headline!';
+  }
+
+  // Reject unrequested fake CLI / macOS bash terminal boilerplate (npx ..., node cluster.deploy)
+  if (!require3D && /\bnpx\s+[a-z0-9@/_-]+|\bnode\s+cluster\.deploy|\bbash\s*-\s*80x24/i.test(tplInner)) {
+    return 'BANNED fake CLI terminal boilerplate ("npx ...", "node cluster.deploy", "bash - 80x24")! Build bright, clean, prompt-matched visual cards, brand logos (KashtrixFX.brandLogoSvg), Lucide icons, and custom SVG illustrations!';
+  }
+
+  // Ensure non-3D scenes actually contain visible visual content (never an empty gradient canvas!)
+  if (!require3D) {
+    const bodyOnly = tplInner
+      .replace(/<style[\s\S]*?<\/style>/gi, '')
+      .replace(/<script[\s\S]*?<\/script>/gi, '');
+    const visibleTextLen = bodyOnly.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().length;
+    const hasGraphic = /<(?:svg|canvas|img|i\s+data-lucide)/i.test(bodyOnly);
+    if (visibleTextLen < 12 && !hasGraphic) {
+      return 'Scene body has almost no visible content or graphics — would render blank! Add bold kinetic headline + custom SVG/brand logos/Lucide icons/visual cards.';
+    }
+  }
   return null;
+}
+
+/**
+ * Post-processes generated scene HTML so it can NEVER render blank due to static `opacity: 0`
+ * in CSS or an uncaught runtime JS error before `window.__timelines[sceneId]` registers.
+ */
+function sanitizeAndHardenSceneHtml(html, sceneId) {
+  let out = String(html || '');
+  // 1. Strip static `opacity: 0;` in <style> (GSAP tl.fromTo handles entrance opacity safely!)
+  out = out.replace(/(<style[^>]*>)([\s\S]*?)(<\/style>)/gi, (_m, open, css, close) => {
+    const cleanedCss = css.replace(/\bopacity\s*:\s*0(?:\.0+)?\s*;?/gi, '/* opacity animated by GSAP */');
+    return `${open}${cleanedCss}${close}`;
+  });
+
+  // 2. Wrap the <script> block in a defensive try/catch that ALWAYS guarantees window.__timelines[sceneId] registers
+  out = out.replace(/(<script[^>]*>)([\s\S]*?)(<\/script>)/i, (_m, open, js, close) => {
+    const safeJs = `
+(function () {
+  var __fallbackTl = gsap.timeline({ paused: true });
+  try {
+${js}
+  } catch (__sceneErr) {
+    if (typeof console !== 'undefined' && console.warn) {
+      console.warn('[Kashtrix Scene ${sceneId} recovered]', __sceneErr && __sceneErr.message ? __sceneErr.message : __sceneErr);
+    }
+  }
+  window.__timelines = window.__timelines || {};
+  if (!window.__timelines["${sceneId}"]) {
+    window.__timelines["${sceneId}"] = __fallbackTl;
+  }
+})();
+`;
+    return `${open}${safeJs}${close}`;
+  });
+  return out;
 }
 
 /**
@@ -2002,11 +2059,12 @@ export async function generateAndRenderHyperframesVideo({
         assetsDir,
         outPath: sceneMp3Path,
       });
+      const userRequestedEcho = /\b(echo|reverb)\b/i.test(cleanPrompt);
       await applySkillVoiceFxViaPython({
         filePath: sceneMp3Path,
         profileId: skillAudioProfile.id,
         isHookOrOutro: i === 0 || i === scenes.length - 1,
-        allowHookEcho: Boolean(skillAudioProfile.allowHookEcho),
+        allowHookEcho: userRequestedEcho,
       });
       const refinedDur = await probeAudioDuration(sceneMp3Path).catch(() => r.duration);
       ttsResults.push({ ...r, duration: refinedDur >= 0.3 ? refinedDur : r.duration });
@@ -2215,7 +2273,7 @@ export async function generateAndRenderHyperframesVideo({
           });
         }
 
-        return html;
+        return sanitizeAndHardenSceneHtml(html, sceneId);
       })
     );
 
@@ -2226,7 +2284,6 @@ export async function generateAndRenderHyperframesVideo({
       const hasFullBleedSvg =
         !has3DCanvas &&
         /<svg\b[^>]*viewBox=["']0\s+0\s+(?:1080\s+1920|1920\s+1080)["']/i.test(out);
-      const hasFullBleedVisual = has3DCanvas || hasFullBleedSvg;
       const moodOverride =
         constitution && Array.isArray(constitution.sceneMoods) && constitution.sceneMoods.length > 0
           ? constitution.sceneMoods[sceneIdx % constitution.sceneMoods.length]
@@ -2245,12 +2302,11 @@ export async function generateAndRenderHyperframesVideo({
         : hasFullBleedSvg
           ? `    #root > svg { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; z-index: 1 !important; display: block !important; opacity: 1 !important; visibility: visible !important; }\n    #root > div, #root > header { background: transparent !important; background-image: none !important; z-index: 10 !important; }\n${headlineContrastRule}`
           : '';
-      const verticalRootDivRule = hasFullBleedVisual
-        ? ''
-        : `    #root > div { min-height: 100% !important; display: flex !important; flex-direction: column !important; justify-content: center !important; align-items: center !important; padding: 72px 48px 250px !important; gap: 28px !important; }\n    #root svg { overflow: visible; max-width: 100%; }\n`;
+      // CRITICAL: NEVER force `min-height: 100% !important` on `#root > div`! That stretched floating badges,
+      // toasts, ribbons, and cursor ripples into giant 1920px vertical bars that hid real scene content!
       const defensiveCss = isVertical
-        ? `\n    /* Kashtrix 9:16 skill world lock + anti-empty-card + anti-overflow + caption safe zone */\n${enforcedBgRule}${canvasProtect}    #root * { box-sizing: border-box; }\n    #root h1, #root h2, #root h3 { max-width: 100%; overflow-wrap: break-word; word-break: normal; white-space: normal; line-height: 1.24; padding-top: 4px; padding-bottom: 4px; }\n    #root img { object-fit: contain; max-width: 100%; }\n    #root [class*="card"], #root [class*="panel"], #root [class*="box"] { min-height: 0 !important; word-break: normal !important; }\n${verticalRootDivRule}`
-        : `\n    /* Kashtrix 16:9 skill world lock + anti-empty-card + anti-overflow */\n${enforcedBgRule}${canvasProtect}    #root * { box-sizing: border-box; }\n    #root h1, #root h2, #root h3 { max-width: 100%; overflow-wrap: break-word; word-break: normal; white-space: normal; line-height: 1.24; padding-top: 4px; padding-bottom: 4px; }\n    #root img { object-fit: contain; max-width: 100%; }\n    #root svg { overflow: visible; max-width: 100%; }\n    #root [class*="card"], #root [class*="panel"], #root [class*="box"] { min-height: 0 !important; word-break: normal !important; }\n`;
+        ? `\n    /* Kashtrix 9:16 safe typography + non-destructive layout guards */\n${enforcedBgRule}${canvasProtect}    #root * { box-sizing: border-box; }\n    #root h1, #root h2, #root h3 { max-width: 100%; overflow-wrap: break-word; word-break: normal; white-space: normal; line-height: 1.24; padding-top: 4px; padding-bottom: 4px; }\n    #root img { object-fit: contain; max-width: 100%; }\n    #root svg { overflow: visible; max-width: 100%; }\n    #root [class*="card"], #root [class*="panel"], #root [class*="box"] { min-height: 0 !important; word-break: normal !important; }\n`
+        : `\n    /* Kashtrix 16:9 safe typography + non-destructive layout guards */\n${enforcedBgRule}${canvasProtect}    #root * { box-sizing: border-box; }\n    #root h1, #root h2, #root h3 { max-width: 100%; overflow-wrap: break-word; word-break: normal; white-space: normal; line-height: 1.24; padding-top: 4px; padding-bottom: 4px; }\n    #root img { object-fit: contain; max-width: 100%; }\n    #root svg { overflow: visible; max-width: 100%; }\n    #root [class*="card"], #root [class*="panel"], #root [class*="box"] { min-height: 0 !important; word-break: normal !important; }\n`;
       if (out.includes('</style>')) {
         out = out.replace('</style>', `${defensiveCss}  </style>`);
       }

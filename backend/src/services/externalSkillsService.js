@@ -1517,8 +1517,9 @@ export function autoDetectEngineAndSkill({
         score += isCartoonOrHiddenTruth ? 8.0 : 1.5;
         matched.push(isCartoonOrHiddenTruth ? 'Hindi Cartoon Hidden-Truth' : 'Devanagari Hindi');
       }
+      // Light tie-breaker only so pasting a Website URL NEVER hijacks the user's actual prompt style!
       if (spec.id === 'real_ui_launch' && String(websiteUrl || '').trim()) {
-        score += 4.5;
+        score += 0.6;
         matched.push('target website URL');
       }
       if (spec.id === 'apple_light_3d' && /\blight\s*mode\b|\bwhite\s*background\b/i.test(text)) {

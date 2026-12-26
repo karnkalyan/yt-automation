@@ -28,6 +28,7 @@ import {
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { usePlatform } from '../context/PlatformContext';
+import { useTheme } from '../context/ThemeContext';
 
 const BACKEND_ORIGIN = (import.meta.env.VITE_API_URL || '').replace(/\/api\/?$/, '');
 const resolveUrl = (url) => (!url ? '' : url.startsWith('http') ? url : `${BACKEND_ORIGIN}${url}`);
@@ -53,6 +54,8 @@ const CATEGORY_BADGE = {
 export default function MediaGalleryPage() {
   const { activeAccountId, activeAccount } = useAuth();
   const { socialAccounts = [] } = usePlatform();
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
   const [category, setCategory] = useState('ALL');
   const [query, setQuery] = useState('');
   const [items, setItems] = useState([]);
@@ -514,17 +517,36 @@ export default function MediaGalleryPage() {
       {/* Lightbox / Video Player + Multi-Platform Publish Modal */}
       {previewItem && (
         <div
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setPreviewItem(null)}
         >
           <div
-            className="bg-slate-900 border border-slate-700 rounded-2xl max-w-5xl w-full max-h-[92vh] overflow-y-auto shadow-2xl"
+            className="rounded-2xl max-w-5xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border"
+            style={{
+              backgroundColor: isDark ? '#0f172a' : '#ffffff',
+              borderColor: isDark ? '#334155' : '#e2e8f0',
+              color: isDark ? '#f1f5f9' : '#0f172a',
+            }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-800 sticky top-0 bg-slate-900 z-10">
+            <div
+              className="flex items-center justify-between gap-3 px-5 py-3.5 border-b sticky top-0 z-10"
+              style={{
+                backgroundColor: isDark ? '#0f172a' : '#ffffff',
+                borderColor: isDark ? '#1e293b' : '#e2e8f0',
+              }}
+            >
               <div className="min-w-0">
-                <p className="text-sm font-bold text-slate-100 truncate">{previewItem.title}</p>
-                <p className="text-[11px] text-slate-400 font-mono truncate">
+                <p
+                  className="text-sm font-bold truncate"
+                  style={{ color: isDark ? '#f8fafc' : '#0f172a' }}
+                >
+                  {previewItem.title}
+                </p>
+                <p
+                  className="text-[11px] font-mono truncate"
+                  style={{ color: isDark ? '#94a3b8' : '#64748b' }}
+                >
                   {previewItem.relPath} · {previewItem.sizeMB} MB
                 </p>
               </div>
@@ -532,7 +554,12 @@ export default function MediaGalleryPage() {
                 <a
                   href={resolveUrl(previewItem.url)}
                   download={previewItem.fileName}
-                  className="inline-flex items-center gap-1 text-xs bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold px-3 py-1.5 rounded-lg border border-slate-700"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-1.5 rounded-lg border transition-colors"
+                  style={{
+                    backgroundColor: isDark ? '#1e293b' : '#f1f5f9',
+                    borderColor: isDark ? '#334155' : '#cbd5e1',
+                    color: isDark ? '#f8fafc' : '#0f172a',
+                  }}
                 >
                   <Download className="w-3.5 h-3.5" />
                   Download
@@ -540,7 +567,13 @@ export default function MediaGalleryPage() {
                 <button
                   type="button"
                   onClick={() => setPreviewItem(null)}
-                  className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300"
+                  className="p-1.5 rounded-lg border cursor-pointer transition-colors"
+                  style={{
+                    backgroundColor: isDark ? '#1e293b' : '#f1f5f9',
+                    borderColor: isDark ? '#334155' : '#cbd5e1',
+                    color: isDark ? '#e2e8f0' : '#334155',
+                  }}
+                  aria-label="Close modal"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -549,7 +582,10 @@ export default function MediaGalleryPage() {
 
             {previewItem.kind === 'VIDEO' ? (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 p-5">
-                <div className="lg:col-span-6 bg-black rounded-xl overflow-hidden flex items-center justify-center border border-slate-800">
+                <div
+                  className="lg:col-span-6 bg-black rounded-xl overflow-hidden flex items-center justify-center border"
+                  style={{ borderColor: isDark ? '#1e293b' : '#cbd5e1' }}
+                >
                   <video
                     src={resolveUrl(previewItem.url)}
                     controls
@@ -558,17 +594,25 @@ export default function MediaGalleryPage() {
                   />
                 </div>
 
-                <form onSubmit={handlePublishFromGallery} className="lg:col-span-6 space-y-3 text-xs">
+                <form onSubmit={handlePublishFromGallery} className="lg:col-span-6 space-y-3.5 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold flex items-center gap-2 text-slate-100">
-                      <UploadCloud className="w-4 h-4 text-emerald-400" />
+                    <h3
+                      className="text-sm font-bold flex items-center gap-2"
+                      style={{ color: isDark ? '#f8fafc' : '#0f172a' }}
+                    >
+                      <UploadCloud className="w-4 h-4 text-emerald-500" />
                       Publish to Platform
                     </h3>
                     <button
                       type="button"
                       disabled={seoBusy}
                       onClick={handleGenerateSeoSuggestions}
-                      className="inline-flex items-center gap-1.5 text-[11px] font-semibold bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 px-2.5 py-1.5 rounded-lg disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1.5 rounded-lg border disabled:opacity-50 cursor-pointer transition-colors"
+                      style={{
+                        backgroundColor: isDark ? 'rgba(16,185,129,0.16)' : '#ecfdf5',
+                        borderColor: isDark ? 'rgba(16,185,129,0.45)' : '#6ee7b7',
+                        color: isDark ? '#6ee7b7' : '#047857',
+                      }}
                     >
                       {seoBusy ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -581,10 +625,19 @@ export default function MediaGalleryPage() {
 
                   {/* Clickable AI High-SEO Title / Description / Tags Picker */}
                   {seoSuggestions && (
-                    <div className="p-3 rounded-xl bg-slate-950 border border-emerald-500/25 space-y-2.5 max-h-56 overflow-y-auto">
+                    <div
+                      className="p-3 rounded-xl border space-y-2.5 max-h-56 overflow-y-auto"
+                      style={{
+                        backgroundColor: isDark ? '#020617' : '#f8fafc',
+                        borderColor: isDark ? 'rgba(16,185,129,0.35)' : '#a7f3d0',
+                      }}
+                    >
                       {Array.isArray(seoSuggestions.titleOptions) && seoSuggestions.titleOptions.length > 0 && (
-                        <div className="space-y-1">
-                          <p className="text-[10px] font-bold uppercase tracking-wide text-emerald-400">
+                        <div className="space-y-1.5">
+                          <p
+                            className="text-[10px] font-bold uppercase tracking-wide"
+                            style={{ color: isDark ? '#34d399' : '#047857' }}
+                          >
                             Pick Highest-Ranking Title (click to apply)
                           </p>
                           {seoSuggestions.titleOptions.map((opt, idx) => (
@@ -592,12 +645,23 @@ export default function MediaGalleryPage() {
                               key={idx}
                               type="button"
                               onClick={() => setPubTitle(opt.title)}
-                              className="w-full text-left p-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-emerald-500/40 flex items-center justify-between gap-2 transition-colors"
+                              className="w-full text-left p-2 rounded-lg border flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                              style={{
+                                backgroundColor: isDark ? '#0f172a' : '#ffffff',
+                                borderColor: isDark ? '#1e293b' : '#e2e8f0',
+                                color: isDark ? '#f1f5f9' : '#0f172a',
+                              }}
                             >
-                              <span className="text-[11px] font-semibold text-slate-100 leading-snug">
+                              <span className="text-[11px] font-semibold leading-snug">
                                 {opt.title}
                               </span>
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 shrink-0">
+                              <span
+                                className="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0"
+                                style={{
+                                  backgroundColor: isDark ? 'rgba(16,185,129,0.18)' : '#d1fae5',
+                                  color: isDark ? '#34d399' : '#065f46',
+                                }}
+                              >
                                 {opt.seoScore || 90}/100
                               </span>
                             </button>
@@ -612,7 +676,12 @@ export default function MediaGalleryPage() {
                               key={idx}
                               type="button"
                               onClick={() => setPubDesc(d.description)}
-                              className="text-[10px] font-semibold px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30"
+                              className="text-[10px] font-semibold px-2.5 py-1 rounded-lg border cursor-pointer"
+                              style={{
+                                backgroundColor: isDark ? 'rgba(6,182,212,0.16)' : '#ecfeff',
+                                borderColor: isDark ? 'rgba(6,182,212,0.35)' : '#67e8f9',
+                                color: isDark ? '#67e8f9' : '#0e7490',
+                              }}
                             >
                               Use {d.label || `Description #${idx + 1}`}
                             </button>
@@ -624,7 +693,12 @@ export default function MediaGalleryPage() {
                         <button
                           type="button"
                           onClick={() => setPubTags(seoSuggestions.tags.join(', '))}
-                          className="w-full text-[10px] font-semibold py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700"
+                          className="w-full text-[10px] font-semibold py-1.5 rounded-lg border cursor-pointer"
+                          style={{
+                            backgroundColor: isDark ? '#1e293b' : '#e2e8f0',
+                            borderColor: isDark ? '#334155' : '#cbd5e1',
+                            color: isDark ? '#f8fafc' : '#0f172a',
+                          }}
                         >
                           Apply All {seoSuggestions.tags.length} High-Search-Demand Tags (
                           {seoSuggestions.tags.join(', ').length}/500 chars)
@@ -634,12 +708,12 @@ export default function MediaGalleryPage() {
                   )}
 
                   {/* Platform Selector Buttons */}
-                  <div className="grid grid-cols-4 gap-1.5">
+                  <div className="grid grid-cols-4 gap-2">
                     {[
-                      { id: 'YOUTUBE', label: 'YouTube', icon: Youtube },
-                      { id: 'INSTAGRAM', label: 'Instagram', icon: Instagram },
-                      { id: 'FACEBOOK', label: 'Facebook', icon: Facebook },
-                      { id: 'TIKTOK', label: 'TikTok', icon: Music2 },
+                      { id: 'YOUTUBE', label: 'YouTube', icon: Youtube, activeColor: '#dc2626' },
+                      { id: 'INSTAGRAM', label: 'Instagram', icon: Instagram, activeColor: '#db2777' },
+                      { id: 'FACEBOOK', label: 'Facebook', icon: Facebook, activeColor: '#2563eb' },
+                      { id: 'TIKTOK', label: 'TikTok', icon: Music2, activeColor: '#0f172a' },
                     ].map((pl) => {
                       const Icon = pl.icon;
                       const active = pubPlatform === pl.id;
@@ -652,13 +726,25 @@ export default function MediaGalleryPage() {
                             setPubResult(null);
                             setPubError('');
                           }}
-                          className={`inline-flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl border text-[11px] font-semibold transition-colors ${
+                          className="inline-flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border text-[11px] font-bold transition-all cursor-pointer"
+                          style={
                             active
-                              ? 'bg-emerald-600/20 border-emerald-500 text-emerald-300'
-                              : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
-                          }`}
+                              ? {
+                                  backgroundColor: isDark ? 'rgba(16,185,129,0.2)' : '#ecfdf5',
+                                  borderColor: '#10b981',
+                                  color: isDark ? '#6ee7b7' : '#047857',
+                                }
+                              : {
+                                  backgroundColor: isDark ? '#020617' : '#f8fafc',
+                                  borderColor: isDark ? '#1e293b' : '#cbd5e1',
+                                  color: isDark ? '#94a3b8' : '#334155',
+                                }
+                          }
                         >
-                          <Icon className="w-4 h-4" />
+                          <Icon
+                            className="w-4 h-4"
+                            style={{ color: active ? (isDark ? '#34d399' : '#059669') : pl.activeColor }}
+                          />
                           {pl.label}
                         </button>
                       );
@@ -666,21 +752,29 @@ export default function MediaGalleryPage() {
                   </div>
 
                   {pubPlatform === 'YOUTUBE' ? (
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px]" style={{ color: isDark ? '#94a3b8' : '#475569' }}>
                       Target Channel:{' '}
-                      <strong className="text-slate-200">
+                      <strong style={{ color: isDark ? '#f8fafc' : '#0f172a' }}>
                         {activeAccount?.channelTitle || 'Not connected'}
                       </strong>
                     </p>
                   ) : (
                     <div>
-                      <label className="block text-slate-400 mb-1">
+                      <label
+                        className="block font-semibold mb-1"
+                        style={{ color: isDark ? '#cbd5e1' : '#334155' }}
+                      >
                         {pubPlatform} Account
                       </label>
                       <select
                         value={pubSocialId}
                         onChange={(e) => setPubSocialId(e.target.value)}
-                        className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs"
+                        className="w-full border rounded-xl px-3 py-2 text-xs outline-none"
+                        style={{
+                          backgroundColor: isDark ? '#020617' : '#ffffff',
+                          borderColor: isDark ? '#334155' : '#cbd5e1',
+                          color: isDark ? '#f8fafc' : '#0f172a',
+                        }}
                       >
                         {socialAccounts.filter((a) => a.platform === pubPlatform).length === 0 ? (
                           <option value="">No {pubPlatform} account connected</option>
@@ -698,7 +792,10 @@ export default function MediaGalleryPage() {
                   )}
 
                   <div>
-                    <label className="block text-slate-400 mb-1">
+                    <label
+                      className="block font-semibold mb-1"
+                      style={{ color: isDark ? '#cbd5e1' : '#334155' }}
+                    >
                       {pubPlatform === 'YOUTUBE' ? 'Video / Short Title' : 'Hook Headline'}
                     </label>
                     <input
@@ -706,12 +803,20 @@ export default function MediaGalleryPage() {
                       required
                       value={pubTitle}
                       onChange={(e) => setPubTitle(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold"
+                      className="w-full border rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-500/30"
+                      style={{
+                        backgroundColor: isDark ? '#020617' : '#ffffff',
+                        borderColor: isDark ? '#334155' : '#cbd5e1',
+                        color: isDark ? '#f8fafc' : '#0f172a',
+                      }}
                     />
                   </div>
 
                   <div>
-                    <label className="block text-slate-400 mb-1">
+                    <label
+                      className="block font-semibold mb-1"
+                      style={{ color: isDark ? '#cbd5e1' : '#334155' }}
+                    >
                       {pubPlatform === 'YOUTUBE' ? 'SEO Description & Hashtags' : 'Caption & Hashtags'}
                     </label>
                     <textarea
@@ -719,27 +824,52 @@ export default function MediaGalleryPage() {
                       value={pubDesc}
                       onChange={(e) => setPubDesc(e.target.value)}
                       placeholder="Write description, CTA & hashtags..."
-                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs"
+                      className="w-full border rounded-xl px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-indigo-500/30"
+                      style={{
+                        backgroundColor: isDark ? '#020617' : '#ffffff',
+                        borderColor: isDark ? '#334155' : '#cbd5e1',
+                        color: isDark ? '#f8fafc' : '#0f172a',
+                      }}
                     />
                   </div>
 
                   {pubPlatform === 'YOUTUBE' && (
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       <div className="sm:col-span-2">
-                        <label className="block text-slate-400 mb-1">Tags (comma-separated)</label>
+                        <label
+                          className="block font-semibold mb-1"
+                          style={{ color: isDark ? '#cbd5e1' : '#334155' }}
+                        >
+                          Tags (comma-separated)
+                        </label>
                         <input
                           type="text"
                           value={pubTags}
                           onChange={(e) => setPubTags(e.target.value)}
-                          className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs"
+                          className="w-full border rounded-xl px-3 py-2 text-xs outline-none"
+                          style={{
+                            backgroundColor: isDark ? '#020617' : '#ffffff',
+                            borderColor: isDark ? '#334155' : '#cbd5e1',
+                            color: isDark ? '#f8fafc' : '#0f172a',
+                          }}
                         />
                       </div>
                       <div>
-                        <label className="block text-slate-400 mb-1">Privacy</label>
+                        <label
+                          className="block font-semibold mb-1"
+                          style={{ color: isDark ? '#cbd5e1' : '#334155' }}
+                        >
+                          Privacy
+                        </label>
                         <select
                           value={pubPrivacy}
                           onChange={(e) => setPubPrivacy(e.target.value)}
-                          className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs"
+                          className="w-full border rounded-xl px-3 py-2 text-xs outline-none"
+                          style={{
+                            backgroundColor: isDark ? '#020617' : '#ffffff',
+                            borderColor: isDark ? '#334155' : '#cbd5e1',
+                            color: isDark ? '#f8fafc' : '#0f172a',
+                          }}
                         >
                           <option value="public">Public</option>
                           <option value="unlisted">Unlisted</option>
@@ -750,21 +880,37 @@ export default function MediaGalleryPage() {
                   )}
 
                   {pubError && (
-                    <p className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-[11px]">
+                    <p
+                      className="p-2.5 rounded-xl border text-[11px] font-medium"
+                      style={{
+                        backgroundColor: isDark ? 'rgba(244,63,94,0.12)' : '#fff1f2',
+                        borderColor: isDark ? 'rgba(244,63,94,0.35)' : '#fecdd3',
+                        color: isDark ? '#fda4af' : '#be123c',
+                      }}
+                    >
                       {pubError}
                     </p>
                   )}
 
                   {pubBusy && (
-                    <div className="p-3 rounded-xl bg-slate-950 border border-cyan-500/30 space-y-2">
+                    <div
+                      className="p-3 rounded-xl border space-y-2"
+                      style={{
+                        backgroundColor: isDark ? '#020617' : '#f0f9ff',
+                        borderColor: isDark ? 'rgba(6,182,212,0.35)' : '#7dd3fc',
+                      }}
+                    >
                       <div className="flex items-center justify-between text-[11px]">
-                        <span className="inline-flex items-center gap-1.5 text-cyan-300 font-semibold">
+                        <span
+                          className="inline-flex items-center gap-1.5 font-semibold"
+                          style={{ color: isDark ? '#67e8f9' : '#0369a1' }}
+                        >
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
                           {pubStageText || 'Uploading...'}
                         </span>
-                        <span className="font-bold text-cyan-400 tabular-nums">{pubProgress}%</span>
+                        <span className="font-bold text-cyan-600 tabular-nums">{pubProgress}%</span>
                       </div>
-                      <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                      <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
                         <div
                           className="h-full bg-emerald-500 transition-all duration-500"
                           style={{ width: `${Math.max(10, pubProgress)}%` }}
@@ -774,27 +920,43 @@ export default function MediaGalleryPage() {
                   )}
 
                   {pubResult ? (
-                    <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-2.5">
-                      <p className="text-emerald-300 font-semibold flex items-center gap-1.5">
+                    <div
+                      className="p-3 rounded-xl border space-y-2.5"
+                      style={{
+                        backgroundColor: isDark ? 'rgba(16,185,129,0.12)' : '#ecfdf5',
+                        borderColor: isDark ? 'rgba(16,185,129,0.35)' : '#6ee7b7',
+                      }}
+                    >
+                      <p
+                        className="font-semibold flex items-center gap-1.5"
+                        style={{ color: isDark ? '#6ee7b7' : '#047857' }}
+                      >
                         <CheckCircle2 className="w-4 h-4 shrink-0" />
                         {pubResult.message}
                       </p>
                       {pubProcessing && (
-                        <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 space-y-1.5 text-[11px]">
+                        <div
+                          className="p-2.5 rounded-lg border space-y-1.5 text-[11px]"
+                          style={{
+                            backgroundColor: isDark ? '#020617' : '#ffffff',
+                            borderColor: isDark ? '#1e293b' : '#cbd5e1',
+                            color: isDark ? '#e2e8f0' : '#0f172a',
+                          }}
+                        >
                           <div className="flex items-center justify-between">
-                            <span className="text-slate-300 font-medium inline-flex items-center gap-1.5">
+                            <span className="font-medium inline-flex items-center gap-1.5">
                               {pubProcessing.ready ? (
-                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
                               ) : (
-                                <Loader2 className="w-3.5 h-3.5 text-amber-400 animate-spin" />
+                                <Loader2 className="w-3.5 h-3.5 text-amber-500 animate-spin" />
                               )}
                               YouTube Processing: {pubProcessing.ready ? 'Ready (HD Processed)' : pubProcessing.processingStatus || 'Processing...'}
                             </span>
-                            <span className="font-bold text-emerald-400 tabular-nums">
+                            <span className="font-bold text-emerald-600 tabular-nums">
                               {pubProcessing.progressPct ?? 35}%
                             </span>
                           </div>
-                          <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                          <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
                             <div
                               className={`h-full transition-all duration-700 ${pubProcessing.ready ? 'bg-emerald-500' : 'bg-amber-400'}`}
                               style={{ width: `${Math.max(10, pubProcessing.progressPct ?? 35)}%` }}
@@ -807,7 +969,8 @@ export default function MediaGalleryPage() {
                           href={pubResult.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 bg-red-600 hover:bg-red-500 text-white px-3 py-1.5 rounded-lg font-semibold"
+                          className="inline-flex items-center gap-1 bg-red-600 hover:bg-red-500 px-3 py-1.5 rounded-lg font-semibold"
+                          style={{ color: '#ffffff' }}
                         >
                           Watch Live <ExternalLink className="w-3.5 h-3.5" />
                         </a>
@@ -815,21 +978,31 @@ export default function MediaGalleryPage() {
                     </div>
                   ) : (
                     <>
-                      <label className="flex items-start gap-2 p-2.5 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer">
+                      <label
+                        className="flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer"
+                        style={{
+                          backgroundColor: isDark ? '#020617' : '#f8fafc',
+                          borderColor: isDark ? '#1e293b' : '#cbd5e1',
+                        }}
+                      >
                         <input
                           type="checkbox"
                           checked={pubConfirmed}
                           onChange={(e) => setPubConfirmed(e.target.checked)}
-                          className="mt-0.5"
+                          className="mt-0.5 accent-red-600"
                         />
-                        <span className="text-[11px] text-slate-300">
+                        <span
+                          className="text-[11px] font-medium"
+                          style={{ color: isDark ? '#cbd5e1' : '#334155' }}
+                        >
                           I reviewed this video and approve uploading/saving it to {pubPlatform}.
                         </span>
                       </label>
                       <button
                         type="submit"
                         disabled={!pubConfirmed || pubBusy}
-                        className="w-full inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white font-bold py-2.5 rounded-xl"
+                        className="w-full inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-500 disabled:opacity-50 font-bold py-2.5 rounded-xl cursor-pointer transition-colors"
+                        style={{ color: '#ffffff' }}
                       >
                         <UploadCloud className="w-4 h-4" />
                         {pubBusy

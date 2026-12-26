@@ -33,8 +33,8 @@ AUDIO_PROFILES = {
         "voiceEq": "highpass=f=85,equalizer=f=180:t=q:w=1.2:g=1.5,equalizer=f=3200:t=q:w=1.3:g=2.8,equalizer=f=9000:t=q:w=1.2:g=1.4",
         "compressor": "acompressor=threshold=-16dB:ratio=3.0:attack=6:release=85:makeup=2.2dB",
         "roomFx": "",
-        "hookEchoFx": "aecho=0.88:0.84:210|420:0.12|0.05",
-        "allowHookEcho": True,
+        "hookEchoFx": "aecho=0.92:0.90:150:0.08",
+        "allowHookEcho": False,
         "bgmGain": 0.22,
     },
     "swiss_editorial": {
@@ -58,7 +58,7 @@ AUDIO_PROFILES = {
         "voiceRate": "+0%",
         "voiceEq": "highpass=f=80,equalizer=f=160:t=q:w=1.1:g=1.8,equalizer=f=3500:t=q:w=1.4:g=2.0,equalizer=f=10000:t=q:w=1.2:g=1.2",
         "compressor": "acompressor=threshold=-17dB:ratio=2.6:attack=8:release=100:makeup=1.8dB",
-        "roomFx": "aecho=0.88:0.88:32|64:0.08|0.03",
+        "roomFx": "",
         "hookEchoFx": "",
         "allowHookEcho": False,
         "bgmGain": 0.22,
@@ -71,7 +71,7 @@ AUDIO_PROFILES = {
         "voiceRate": "-4%",
         "voiceEq": "highpass=f=85,equalizer=f=200:t=q:w=1.2:g=1.8,equalizer=f=2800:t=q:w=1.3:g=2.0",
         "compressor": "acompressor=threshold=-18dB:ratio=2.4:attack=10:release=120:makeup=1.6dB",
-        "roomFx": "aecho=0.88:0.86:38|76:0.10|0.04",
+        "roomFx": "",
         "hookEchoFx": "",
         "allowHookEcho": False,
         "bgmGain": 0.22,
@@ -111,9 +111,9 @@ AUDIO_PROFILES = {
         "voiceEq": "highpass=f=90,equalizer=f=180:t=q:w=1.2:g=1.2,equalizer=f=3400:t=q:w=1.3:g=3.0,equalizer=f=9500:t=q:w=1.2:g=1.5",
         "compressor": "acompressor=threshold=-15dB:ratio=3.2:attack=5:release=80:makeup=2.4dB",
         "roomFx": "",
-        "hookEchoFx": "aecho=0.90:0.86:180|360:0.10|0.04",
-        "allowHookEcho": True,
-        "bgmGain": 0.24,
+        "hookEchoFx": "aecho=0.92:0.90:140:0.07",
+        "allowHookEcho": False,
+        "bgmGain": 0.22,
     },
     "fine_art_cinematic": {
         "label": "Organic Fine-Art & Gallery Cinema",
@@ -123,7 +123,7 @@ AUDIO_PROFILES = {
         "voiceRate": "-3%",
         "voiceEq": "highpass=f=80,equalizer=f=190:t=q:w=1.2:g=1.5,equalizer=f=3000:t=q:w=1.4:g=1.6",
         "compressor": "acompressor=threshold=-19dB:ratio=2.2:attack=12:release=130:makeup=1.4dB",
-        "roomFx": "aecho=0.88:0.88:34|68:0.08|0.03",
+        "roomFx": "",
         "hookEchoFx": "",
         "allowHookEcho": False,
         "bgmGain": 0.36,
@@ -474,10 +474,8 @@ def apply_voice_fx(in_path, out_path, profile_id, hook_echo=False, bold_override
         prof["voiceEq"],
         prof["compressor"],
     ]
-    if prof.get("roomFx"):
-        filters.append(prof["roomFx"])
-    if (hook_echo or bold_override) and prof.get("allowHookEcho") and prof.get("hookEchoFx"):
-        filters.append(prof["hookEchoFx"])
+    if hook_echo or bold_override:
+        filters.append(prof.get("hookEchoFx") or "aecho=0.92:0.90:150:0.08")
     filters.append("alimiter=limit=0.92")
 
     subprocess.run(
