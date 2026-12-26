@@ -629,6 +629,7 @@ export async function analyzeAndEnhanceSkillPrompt({
   aspectRatio = '16:9',
   voice = 'auto',
   referenceUrl = '',
+  nluIntent = null,
 }) {
   const raw = String(prompt || '').trim();
   const refContext = await extractReferenceUrlContext(referenceUrl);
@@ -691,12 +692,16 @@ export async function analyzeAndEnhanceSkillPrompt({
           ? `The user clicked Analyze on the blank "${skill.name}" template without specifying a custom topic — invent a compelling, 100% domain-authentic episode/concept native to "${skill.name}" (for Indian Mythology Puppet Studio, choose a classic Ramayana/Mahabharata/Purana legend — NEVER invent SaaS/corporate tech nonsense for mythology!). Auto-generate title & description.`
           : `Keep 100% of the user's actual topic, brand name, characters, or story details — NEVER replace them with unrelated filler! If a Reference URL is provided above, blend its style/pacing/story depth cleanly with the user's prompt.`;
 
+      const nluBlock = nluIntent
+        ? `\nHUMAN NLU INTENT ANALYSIS (HONOR 100% — ZERO HARDCODED DEFAULTS!):\n- Understood Goal: ${nluIntent.understoodGoal || raw}\n- Intent Category: ${nluIntent.intentCategory || 'explainer'}\n- Detected Brands (MUST use authentic official brand logos & colors): ${(nluIntent.brandsDetected || []).join(', ') || 'None'}\n- Dynamic Visual Mood & Palette: ${nluIntent.visualDirection ? `${nluIntent.visualDirection.mood} (bg ${nluIntent.visualDirection.canvasBg}, accent ${nluIntent.visualDirection.accentColor}, fonts ${nluIntent.visualDirection.headingFont}/${nluIntent.visualDirection.bodyFont})` : 'Derive dynamically from user prompt'}\n- Audio Pacing & Echo Policy: ${nluIntent.audioDirection?.pacing || 'conversational'} pacing · ${nluIntent.audioDirection?.wantsEcho ? 'light tasteful echo' : 'ZERO echo — crisp dry studio voice'}\n- User Negative Constraints (NEVER VIOLATE): ${(nluIntent.negativeConstraints || []).join('; ') || 'No overlapping text/shapes, no generic dark terminals, no unmanaged layers, no static slides'}\n`
+        : '';
+
       const enhancerPrompt = `You are a Senior Creative Director & Motion Graphics Producer.
-Analyze the user's brief and any analyzed Reference URL, then produce a COMPLETE, PRODUCTION-READY MASTER PROMPT locked strictly to the "${skill.name}" visual skill.
+Analyze the user's natural-language brief, NLU intent, and any analyzed Reference URL, then produce a COMPLETE, PRODUCTION-READY, DYNAMIC MASTER PROMPT tailored to the "${skill.name}" visual skill (ZERO hardcoded boilerplate!).
 
 USER BRIEF:
 "${raw || '(User provided reference URL only — auto-generate topic & title from reference)'}"
-${refBlock}
+${nluBlock}${refBlock}
 SELECTED SKILL CONSTITUTION:
 - Skill: ${skill.name} (${skill.shortName})
 - Description: ${skill.description}

@@ -25,6 +25,7 @@ import {
   planPuppetEpisodeFromPrompt,
   buildPuppetTheatreSceneHtml,
 } from './puppetTheatreEngine.js';
+import { analyzeUserIntentNLU } from './nluIntentService.js';
 
 const execFileAsync = promisify(execFile);
 const __filename = fileURLToPath(import.meta.url);
@@ -920,6 +921,8 @@ CRITICAL ANTI-CLICHE, 3D CINEMA & PROMPT-RESPECT RULES:
       ? 'THIS IS A 3D SKILL! You MUST set `"usesThreeJs": true` on ALL visual scenes and specify DIFFERENT 3D camera angles, environments, actions & focal props per scene (NEVER repeat the same standing character in the same pose across scenes!).'
       : 'THIS IS A STRICT 2D SKILL! You MUST set `"usesThreeJs": false` on EVERY SINGLE SCENE! NEVER use Three.js or 3D meshes! Instead, plan 100% bespoke, expressive, richly illustrated 2D animated SVG + Canvas 2D cinema scenes where EVERY SCENE HAS A COMPLETELY DIFFERENT SHOT FRAMING & COMPOSITION (e.g., Scene 1: Wide Two-Shot Establishing Environment -> Scene 2: Over-The-Shoulder / Reaction Close-Up -> Scene 3: Tight Hero Prop/Hands/Phone Close-Up -> Scene 4: Dramatic Reflection/Silhouette Reveal & Climax) faithfully matching the user\'s exact character outfits, colors, lighting & actions!'
     }
+- **DYNAMIC PROMPT-DRIVEN PALETTE & BRAND AUTHENTICITY (ZERO HARDCODED DARK/GENERIC VALUES!)**: Choose "artDirection" colors, typography, and scene moods strictly from the user's actual prompt & topic (bright/pearl/pastel/warm/colorful for promos, explainers, cartoons, and daylight stories — ONLY use dark backgrounds if the user's topic is dark/noir/horror/night/sci-fi!). Whenever real brands appear, call out their exact official brand colors and vector logos!
+- **CLEAN 3-LAYER SPATIAL DISCIPLINE**: Plan every scene with 1 clear Hero Focal Visual + max 3–4 crisp supporting points, generous breathing room, and ZERO overlapping shapes or unmanaged floating elements!
 - **EXACT SCRIPT & DIALOGUE FIDELITY**: If the user provided explicit scenes ("SCENE 1", "SCENE 2", ...), "[Screen Text]", and character dialogues ("[Meera]: ...", "[Aryan]: ..."), preserve EVERY scene's exact "[Screen Text]" as "headline", preserve EVERY spoken dialogue line verbatim in the "dialogue" array with exact "speaker" + "gender" ("female"/"male") so Dual-Voice speaks each character properly, and copy every concrete visual detail (wardrobe colors, setting, props, camera angle, lighting) into "visualDesignBrief"!
 - **BRAND LOGO DISCIPLINE**: If an attached logo is provided, set \`"useAttachedLogo": true\` ONLY on the Brand Intro scene and the Final Outro scene (max 2 scenes total!). NEVER paste the logo into every scene!
 - **NO META SCENE NUMBERS ON SCREEN (STRICT!)**: NEVER print "Scene 1", "SCENE 01", "दृश्य 01", "Slide 1", "HORIZONTAL 4-STEP PIPELINE", or template labels anywhere on screen!
@@ -1328,6 +1331,10 @@ MANDATORY AFTER-EFFECTS MOTION DESIGN & ZERO-EMPTY-CARD CONTRACT (STRICTLY ENFOR
    - **BANNED LAYOUT**: NEVER build a boring white webpage with a tiny pill at top, black H1, and 2 empty white boxes stretched vertically! Build **REAL MOTION GRAPHICS**: bold kinetic display typography, animated custom SVG art/diagrams, vibrant full-bleed color stages, moving progress waveforms, and continuous camera motion (\`KashtrixFX.applyCameraMotion\`)!
    - **BANNED CSS & OVERLAPS (CRITICAL!)**: NEVER write \`justify-content: space-between\` anywhere in \`<style>\`! NEVER write 2-column grids (\`grid-template-columns: 1fr 1fr\`) in 9:16 vertical scenes! NEVER put \`flex: 1\` on a content card! NEVER put \`position: absolute; top: 0; bottom: 0\` or \`height: 100%\` on any toast notification, ribbon, badge, or callout card (this causes giant vertical bars that cover headlines!). Keep every badge/toast \`height: auto; width: fit-content; max-width: 88%;\` inside normal flex flow!
    - **NO REPETITIVE DARK MACOS TERMINALS**: NEVER repeat dark \`npx ...\` / \`bash\` terminal windows across multiple scenes! Vary visual layouts dramatically across scenes (clean light/pearl infographic cards, icon grids, left-bordered feature stacks, animated comparison bars, dot matrices, and hero stat callouts) matching the exact prompt palette!
+   - **STRICT 3-LAYER VISUAL HIERARCHY & CLEAN GEOMETRY (ZERO UNMANAGED SHAPES OR TEXT!)**:
+     • **Layer 1 (z-index: 1 — Backdrop):** Clean background color/gradient or subtle low-opacity dot-grid/sunburst ONLY — never noisy competing shapes behind text.
+     • **Layer 2 (z-index: 5 — Structured Focal Stage):** Centered single-column or cleanly spaced flex container (\`width: 100%; max-width: ${isV ? '940px' : '1560px'}; display: flex; flex-direction: column; align-items: center; gap: 24px;\`) with 1 clear Hero Graphic/SVG/Chart + at most 3–4 crisp cards/bullets. Every custom \`<svg>\` MUST declare an explicit \`viewBox\`, crisp uniform \`stroke-width\` (2–3px), and clean geometric proportions — NEVER scatter random overlapping circles/rectangles!
+     • **Layer 3 (z-index: 10 — Crisp Typography & Brand Badges):** High-contrast ink (>= 4.5:1 against background), zero text overlapping graphics, zero text below caption safe zone (\`${isV ? '260px' : '125px'}\` from bottom). Smooth choreographed GSAP entrance + continuous gentle alive motion!
    - Structure the scene inner shell as \`display: flex; flex-direction: column; justify-content: center; align-items: center; padding: ${isV ? '80px 56px 280px' : '56px 76px 145px'}; gap: ${isV ? '28px' : '24px'}; position: absolute; inset: 0;\`.
    - **INSTANT 0.05s VISUAL HOOK (ZERO BLANK FIRST SECONDS — CRITICAL!):**
      • NEVER set \`opacity: 0;\` in static \`<style>\` CSS on your main wrapper, headline, or hero stage! Let GSAP \`tl.fromTo(...)\` handle entrance opacity so elements can NEVER get stuck invisible!
@@ -1838,7 +1845,8 @@ export async function generateAndRenderHyperframesVideo({
     throw new AppError('HyperFrames CLI not installed in backend/node_modules.', 500);
   }
 
-  const detected = autoDetectEngineAndSkill({
+  // STAGE -1: Human Natural Language Understanding (NLU) Intent & Creative Direction Engine
+  const detected = await analyzeUserIntentNLU({
     prompt: cleanPrompt,
     durationSec: targetDurationSec,
     voice,
@@ -1847,6 +1855,16 @@ export async function generateAndRenderHyperframesVideo({
     requestedSkill: theme,
     websiteUrl,
   });
+  const nluIntent = detected.nluIntent || null;
+  const nluContextAddon = nluIntent
+    ? `\n\n[NLU HUMAN INTENT PROFILE — HONOR 100%, ZERO HARDCODED OVERRIDES]:
+- Understood User Goal: ${nluIntent.understoodGoal || cleanPrompt}
+- Intent Category: ${nluIntent.intentCategory || 'explainer'}
+- Detected Brands (MUST render with KashtrixFX.brandLogoSvg & official brand colors): ${(nluIntent.brandsDetected || []).join(', ') || 'None'}
+- Visual Mood & Dynamic Palette: ${nluIntent.visualDirection ? `${nluIntent.visualDirection.mood} | bg=${nluIntent.visualDirection.canvasBg} | text=${nluIntent.visualDirection.primaryText} | accent=${nluIntent.visualDirection.accentColor} | secondary=${nluIntent.visualDirection.secondaryAccent} | fonts=${nluIntent.visualDirection.headingFont}/${nluIntent.visualDirection.bodyFont}` : 'Adapt dynamically to prompt'}
+- Negative Constraints (STRICT): ${(nluIntent.negativeConstraints || []).join('; ') || 'No overlapping text/shapes, no fake terminals, no unmanaged layers, no unwanted echo'}\n`
+    : '';
+  const nluEnhancedPrompt = nluContextAddon ? `${cleanPrompt}${nluContextAddon}` : cleanPrompt;
 
   const creativeStyle = detected.skillId;
   const resolvedVoice = detected.resolvedVoice || voice;
@@ -1979,10 +1997,10 @@ export async function generateAndRenderHyperframesVideo({
         })),
       };
     } else {
-      // STAGE 0: Autonomous Story & Visual Storyboard Concept Writer (expands short topics into pure Devanagari Hindi or English storyboard!)
+      // STAGE 0: Autonomous Story & Visual Storyboard Concept Writer (powered by NLU Intent!)
       const expandedPrompt = await developStoryAndStoryboardConcept({
         ai,
-        prompt: cleanPrompt,
+        prompt: nluEnhancedPrompt,
         creativeStyle,
         styleName: detected.skillName || creativeStyle,
         forceHindi,
@@ -2014,22 +2032,21 @@ export async function generateAndRenderHyperframesVideo({
 
     const constitution = getSkillVisualConstitution(creativeStyle);
     const rawArt = filmPlan.artDirection || {};
-    const promptHasExplicitHex = /#[0-9a-f]{6}\b/i.test(cleanPrompt);
-    const promptHasExplicitMood = /\b(late.?night|dark|midnight|dimly\s*lit|noir|thriller|horror|moody\s*teal|shadow|night\s*metro|blackout|rain\s*streaks|neon|cyberpunk)\b/i.test(cleanPrompt);
-    const preferPromptArt = theme === 'auto' || promptHasExplicitHex || promptHasExplicitMood;
-    // Honor prompt-derived colors/fonts when user writes custom art direction or selects Auto; otherwise anchor on the chosen skill!
+    const nluVis = nluIntent?.visualDirection || {};
+    // 100% Dynamic Prompt & NLU-Driven Palette (NEVER hardcode fixed dark/template colors over user's prompt intent!)
+    const preferPromptArt = true;
     const artDirection = {
       styleName: rawArt.styleName || detected.skillName || 'Custom Creative Motion',
-      canvasBg: (preferPromptArt ? rawArt.canvasBg : constitution?.canvasBg) || rawArt.canvasBg || constitution?.canvasBg || '#0B0D14',
-      canvasCss: (preferPromptArt ? rawArt.canvasCss : constitution?.canvasCss) || rawArt.canvasCss || constitution?.canvasCss || '#0B0D14',
-      primaryText: (preferPromptArt ? rawArt.primaryText : constitution?.primaryText) || rawArt.primaryText || constitution?.primaryText || '#F8FAFC',
-      accentColor: (preferPromptArt ? rawArt.accentColor : constitution?.accentColor) || rawArt.accentColor || constitution?.accentColor || '#38BDF8',
-      secondaryAccent: (preferPromptArt ? rawArt.secondaryAccent : constitution?.secondaryAccent) || rawArt.secondaryAccent || constitution?.secondaryAccent || '#10B981',
-      captionBg: (preferPromptArt ? rawArt.captionBg : constitution?.captionBg) || rawArt.captionBg || constitution?.captionBg || 'rgba(11,13,20,0.9)',
-      captionText: (preferPromptArt ? rawArt.captionText : constitution?.captionText) || rawArt.captionText || constitution?.captionText || '#FFFFFF',
+      canvasBg: rawArt.canvasBg || nluVis.canvasBg || constitution?.canvasBg || '#F8FAFC',
+      canvasCss: rawArt.canvasCss || nluVis.canvasCss || constitution?.canvasCss || '#F8FAFC',
+      primaryText: rawArt.primaryText || nluVis.primaryText || constitution?.primaryText || '#0F172A',
+      accentColor: rawArt.accentColor || nluVis.accentColor || constitution?.accentColor || '#6D28D9',
+      secondaryAccent: rawArt.secondaryAccent || nluVis.secondaryAccent || constitution?.secondaryAccent || '#06B6D4',
+      captionBg: rawArt.captionBg || constitution?.captionBg || 'rgba(15,23,42,0.88)',
+      captionText: rawArt.captionText || constitution?.captionText || '#FFFFFF',
       captionStyle: rawArt.captionStyle || constitution?.captionStyle || '',
-      headingFont: rawArt.headingFont || constitution?.headingFont || 'Montserrat',
-      bodyFont: rawArt.bodyFont || constitution?.bodyFont || 'Inter',
+      headingFont: rawArt.headingFont || nluVis.headingFont || constitution?.headingFont || 'Poppins',
+      bodyFont: rawArt.bodyFont || nluVis.bodyFont || constitution?.bodyFont || 'Inter',
       monoFont: rawArt.monoFont || constitution?.monoFont || 'Space Mono',
     };
 
@@ -2059,7 +2076,7 @@ export async function generateAndRenderHyperframesVideo({
         assetsDir,
         outPath: sceneMp3Path,
       });
-      const userRequestedEcho = /\b(echo|reverb)\b/i.test(cleanPrompt);
+      const userRequestedEcho = Boolean(nluIntent?.audioDirection?.wantsEcho) || /\b(echo|reverb)\b/i.test(cleanPrompt);
       await applySkillVoiceFxViaPython({
         filePath: sceneMp3Path,
         profileId: skillAudioProfile.id,

@@ -18,6 +18,7 @@ import {
   listAvailableVideoSkills,
   autoDetectEngineAndSkill,
 } from '../services/externalSkillsService.js';
+import { analyzeUserIntentNLU } from '../services/nluIntentService.js';
 import {
   resolveSkillAudioProfile,
   getMasterPromptForSkill,
@@ -321,29 +322,32 @@ export async function enhanceSkillPrompt(req, res) {
 
   const resolvedRefUrl = String(referenceUrl || websiteUrl || '').trim();
 
-  // Auto-detect skill first if user left it on 'auto'
-  let resolvedSkillId = skillId;
-  if (!resolvedSkillId || resolvedSkillId === 'auto') {
-    const det = autoDetectEngineAndSkill({
-      prompt,
-      durationSec,
-      voice,
-      aspectRatio,
-      requestedSkill: 'auto',
-      websiteUrl: resolvedRefUrl,
-    });
-    resolvedSkillId = det.skillId || 'ae_kinetic_ad';
-  }
+  // NLU human natural-language intent detection first (understands English, Hindi, Hinglish, casual speech!)
+  const nluDet = await analyzeUserIntentNLU({
+    prompt,
+    durationSec,
+    voice,
+    aspectRatio,
+    requestedSkill: skillId || 'auto',
+    websiteUrl: resolvedRefUrl,
+  });
+  const resolvedSkillId =
+    skillId && skillId !== 'auto' ? skillId : nluDet.skillId || 'ae_kinetic_ad';
 
   const result = await analyzeAndEnhanceSkillPrompt({
     prompt,
     skillId: resolvedSkillId,
     durationSec,
     aspectRatio,
-    voice,
+    voice: voice && voice !== 'auto' ? voice : nluDet.recommendedVoice || voice,
     referenceUrl: resolvedRefUrl,
+    nluIntent: nluDet.nluIntent || null,
   });
-  res.json(result);
+  res.json({
+    ...result,
+    nluPowered: Boolean(nluDet.nluPowered),
+    nluIntent: nluDet.nluIntent || null,
+  });
 }
 
 export async function detectMotionSkill(req, res) {
@@ -358,7 +362,7 @@ export async function detectMotionSkill(req, res) {
     websiteUrl = '',
   } = req.body || {};
 
-  const detection = autoDetectEngineAndSkill({
+  const detection = await analyzeUserIntentNLU({
     prompt,
     durationSec,
     voice,
