@@ -1818,7 +1818,7 @@ export async function generateAndRenderHyperframesVideo({
   fs.mkdirSync(compDir, { recursive: true });
   fs.mkdirSync(assetsDir, { recursive: true });
 
-  const outFileName = `hyperframes-${Date.now()}.mp4`;
+  const outFileName = `kashtrix-${Date.now()}.mp4`;
   const outPath = path.join(shortsDir, outFileName);
   const publicUrl = `/uploads/shorts/${outFileName}`;
 
