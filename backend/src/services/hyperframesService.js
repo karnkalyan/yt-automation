@@ -1209,6 +1209,8 @@ ${styleBrief.slice(0, 2400)}
 AVAILABLE AFTER-EFFECTS MOTION GRAPHICS KIT (USE THESE TO CREATE REAL MOTION DESIGN — NOT STATIC WEB CARDS!):
 - \`gsap\` (GSAP 3.15) & \`anime\` (Anime.js v4 UMD) & \`window.THREE\` (Three.js WebGL)
 - \`lucide\` (1,500+ crisp icons: \`<i data-lucide="cpu"></i>\` + \`KashtrixFX.mountLucideIcons(document.getElementById('root'), tl, 0.2);\`)
+- **AUTHENTIC BRAND LOGOS & OFFICIAL THEME COLORS (MANDATORY WHENEVER ANY POPULAR BRAND IS MENTIONED!)**:
+  • \`KashtrixFX.brandLogoSvg('youtube' | 'instagram' | 'facebook' | 'tiktok' | 'netflix' | 'google' | 'apple' | 'openai' | 'stripe' | 'whatsapp' | 'mcdonalds' | 'kashtrix', 52)\` — Returns a crisp vector inline SVG logo in its OFFICIAL brand theme color (YouTube Red #FF0000, Instagram Gradient, Facebook Blue #1877F2, TikTok Dark, Netflix Red #E50914, etc.). ALWAYS inject real brand logos + Lucide icons + SVG \`<clipPath>\` / \`KashtrixFX.clipReveal\` + \`KashtrixFX.animateSvgMotion\` instead of plain text or generic boxes!
 - **SIGNATURE AFTER-EFFECTS KINETIC MOTION PRIMITIVES (HIGHEST PRIORITY!):**
   • \`KashtrixFX.splitHorizonReveal(containerSel, tl, 0.05, { topText: 'TOP LINE', bottomText: 'BOTTOM LINE', lineColor: '${artDirection.accentColor}', topColor: '${sceneInk}', bottomColor: '${artDirection.accentColor}', topSize: '${isV ? '58px' : '76px'}', bottomSize: '${isV ? '44px' : '56px'}' })\` — Razor-thin horizon line draws outward, top text rises UP out of mask while bottom text drops DOWN!
   • \`KashtrixFX.wordWavePopUp(sel, tl, 0.06, { stagger: 0.07, accentWords: ['KEY'], accentColor: '${artDirection.accentColor}' })\` — Viral After Effects word-by-word pop-up wave from below baseline!
