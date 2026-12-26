@@ -2,24 +2,65 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Youtube,
-  Sparkles,
   ShieldCheck,
   Activity,
   Sun,
   Moon,
   Mail,
   Lock,
-  ArrowRight,
+  LogIn,
   Loader2,
   Eye,
   EyeOff,
   ShieldAlert,
   Clapperboard,
   Layers,
+  Sparkles,
+  Zap,
 } from 'lucide-react';
 import { api, getGoogleLoginUrl, setAuthToken } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+
+function KashtrixLogoCard() {
+  return (
+    <div
+      className="inline-flex items-center gap-3.5 rounded-2xl px-5 py-3 shadow-xl mb-7"
+      style={{ backgroundColor: '#ffffff' }}
+    >
+      <svg width="42" height="32" viewBox="0 0 42 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path
+          d="M2 8C10 8 13 24 21 24C29 24 32 8 40 8"
+          stroke="#6d28d9"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
+        <path
+          d="M2 24C10 24 13 8 21 8C29 8 32 24 40 24"
+          stroke="#ec4899"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
+        <circle cx="21" cy="16" r="5" fill="#3b0764" />
+        <polygon points="19.5,13.5 19.5,18.5 23.8,16" fill="#ffffff" />
+      </svg>
+      <div className="leading-none">
+        <div
+          className="text-base font-extrabold tracking-[0.22em]"
+          style={{ color: '#1e1b4b' }}
+        >
+          KASHTRIX
+        </div>
+        <div
+          className="text-[10px] font-semibold tracking-[0.28em] mt-1"
+          style={{ color: '#6b7280' }}
+        >
+          GROWTH STUDIO
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -82,24 +123,39 @@ export default function LoginPage() {
 
   const isDark = theme === 'dark';
 
-  return (
-    <div
-      className={`min-h-screen relative overflow-hidden flex items-center justify-center p-4 sm:p-8 transition-colors ${
-        isDark ? 'bg-[#07090f] text-slate-100' : 'bg-[#f4f6fb] text-slate-900'
-      }`}
-    >
-      {/* Ambient Background Glows */}
-      <div className="pointer-events-none absolute -top-40 -left-40 w-[520px] h-[520px] rounded-full bg-indigo-600/20 blur-[130px]" />
-      <div className="pointer-events-none absolute -bottom-40 -right-32 w-[480px] h-[480px] rounded-full bg-cyan-500/15 blur-[130px]" />
+  const featureCards = [
+    {
+      icon: Activity,
+      label: 'AI DIAGNOSTICS',
+      value: 'CTR × Retention & SEO',
+    },
+    {
+      icon: Clapperboard,
+      label: 'MOTION STUDIO',
+      value: 'HyperFrames & FFmpeg 4K',
+    },
+    {
+      icon: Layers,
+      label: 'OMNI-CHANNEL',
+      value: 'YouTube, Meta & TikTok',
+    },
+    {
+      icon: ShieldCheck,
+      label: 'ADMIN CONTROL',
+      value: 'Verified Access & Vault',
+    },
+  ];
 
+  return (
+    <div className="min-h-screen w-full grid lg:grid-cols-2 relative">
       {/* Theme Toggle */}
       <button
         type="button"
         onClick={toggleTheme}
-        className={`fixed top-5 right-5 z-20 inline-flex items-center gap-1.5 border px-3.5 py-2 rounded-full text-xs font-semibold backdrop-blur-md transition-all cursor-pointer ${
+        className={`fixed top-5 right-5 z-30 inline-flex items-center gap-1.5 border px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
           isDark
-            ? 'bg-slate-900/80 border-slate-800 text-slate-200 hover:bg-slate-800'
-            : 'bg-white/90 border-slate-200 text-slate-700 hover:bg-white shadow-sm'
+            ? 'bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800'
+            : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 shadow-sm'
         }`}
       >
         {isDark ? (
@@ -108,206 +164,312 @@ export default function LoginPage() {
           </>
         ) : (
           <>
-            <Moon className="w-3.5 h-3.5 text-indigo-600" /> Dark
+            <Moon className="w-3.5 h-3.5 text-purple-700" /> Dark
           </>
         )}
       </button>
 
-      {/* Main Split Card */}
+      {/* LEFT 50% — Deep Violet Enterprise Gradient Panel */}
       <div
-        className={`relative z-10 w-full max-w-5xl rounded-3xl border shadow-2xl overflow-hidden grid lg:grid-cols-12 ${
-          isDark
-            ? 'bg-slate-950/90 border-slate-800/90 backdrop-blur-xl'
-            : 'bg-white border-slate-200/90'
-        }`}
+        className="relative flex flex-col justify-center px-8 py-12 sm:px-14 lg:px-16 overflow-hidden"
+        style={{
+          background:
+            'radial-gradient(circle at 18% 18%, #4c1d95 0%, #2e1065 38%, #1a0736 78%, #110424 100%)',
+        }}
       >
-        {/* Left Brand Showcase */}
         <div
-          className={`lg:col-span-6 p-8 sm:p-11 flex flex-col justify-between relative overflow-hidden ${
-            isDark
-              ? 'bg-gradient-to-br from-indigo-950/70 via-slate-900 to-slate-950 border-b lg:border-b-0 lg:border-r border-slate-800/80'
-              : 'bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-950 text-white'
-          }`}
-        >
-          <div className="pointer-events-none absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-indigo-500/20 blur-3xl" />
+          className="pointer-events-none absolute -bottom-32 -right-24 w-96 h-96 rounded-full blur-3xl opacity-30"
+          style={{ background: '#7e22ce' }}
+        />
+
+        <div className="relative z-10 max-w-lg mx-auto w-full">
+          <KashtrixLogoCard />
 
           <div>
-            <div className="inline-flex items-center gap-2.5 mb-8">
-              <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/30">
-                <Clapperboard className="w-5 h-5 text-white" />
-              </div>
-              <div>
-                <div className="text-base font-bold tracking-tight text-white">Kashtrix Studio</div>
-                <div className="text-[11px] text-indigo-300/80 font-medium">
-                  Growth &amp; Motion Automation
-                </div>
-              </div>
-            </div>
-
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white leading-[1.15] mb-4">
-              Command Every Channel From One Studio.
-            </h1>
-            <p className="text-sm text-slate-300/85 leading-relaxed max-w-md">
-              Private workspace for verified creators and operators. Manage YouTube, Facebook,
-              Instagram &amp; TikTok analytics, AI video production, and scheduled publishing.
-            </p>
-          </div>
-
-          <div className="mt-10 space-y-3.5">
-            <div className="flex items-center gap-3.5 text-xs text-slate-200/90">
-              <span className="w-8 h-8 rounded-xl bg-white/10 border border-white/10 flex items-center justify-center shrink-0">
-                <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              </span>
-              <span>Admin-verified access control &amp; encrypted OAuth vault</span>
-            </div>
-            <div className="flex items-center gap-3.5 text-xs text-slate-200/90">
-              <span className="w-8 h-8 rounded-xl bg-white/10 border border-white/10 flex items-center justify-center shrink-0">
-                <Layers className="w-4 h-4 text-cyan-400" />
-              </span>
-              <span>Link YouTube, Meta &amp; TikTok inside after verification</span>
-            </div>
-            <div className="flex items-center gap-3.5 text-xs text-slate-200/90">
-              <span className="w-8 h-8 rounded-xl bg-white/10 border border-white/10 flex items-center justify-center shrink-0">
-                <Activity className="w-4 h-4 text-amber-400" />
-              </span>
-              <span>Real-time CTR × Retention diagnostics &amp; AI Motion Studio</span>
+            <div
+              className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-medium mb-4"
+              style={{
+                backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                border: '1px solid rgba(255, 255, 255, 0.12)',
+                color: '#e9d5ff',
+              }}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              Enterprise Creator &amp; Automation Plane
             </div>
           </div>
-        </div>
 
-        {/* Right Sign-In Form (Login Only — No Register UI) */}
-        <div className="lg:col-span-6 p-8 sm:p-11 flex flex-col justify-center">
-          <div className="max-w-sm w-full mx-auto">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/25 text-indigo-500 text-[11px] font-semibold mb-4">
-              <Sparkles className="w-3 h-3" /> Verified Member Sign In
-            </div>
+          <h1
+            className="text-3xl sm:text-4xl font-bold tracking-tight leading-tight mb-4"
+            style={{ color: '#ffffff' }}
+          >
+            Creator Growth · Motion · Automation
+          </h1>
 
-            <h2 className="text-2xl font-bold tracking-tight mb-1.5">Sign in to your account</h2>
-            <p className={`text-xs mb-6 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              Only admin-verified users can access the Kashtrix workspace.
-            </p>
+          <p
+            className="text-sm leading-relaxed mb-8"
+            style={{ color: 'rgba(233, 213, 255, 0.78)' }}
+          >
+            Enterprise-grade YouTube, Facebook, Instagram &amp; TikTok analytics, AI video
+            production, and scheduled publishing control plane.
+          </p>
 
-            {notVerified && (
-              <div className="mb-5 p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/35 text-amber-400 text-xs flex items-start gap-2.5">
-                <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
-                <div>
-                  <div className="font-bold text-amber-300">Account Not Verified</div>
-                  <div className="mt-0.5 opacity-90">
-                    Your account is pending Administrator verification. Contact your Admin to
-                    approve your access.
+          {/* 2x2 Feature Cards matching reference */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            {featureCards.map((card) => {
+              const Icon = card.icon;
+              return (
+                <div
+                  key={card.label}
+                  className="rounded-xl p-4 flex items-center gap-3.5"
+                  style={{
+                    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                    border: '1px solid rgba(255, 255, 255, 0.11)',
+                  }}
+                >
+                  <div
+                    className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
+                    style={{
+                      backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                      border: '1px solid rgba(255, 255, 255, 0.12)',
+                    }}
+                  >
+                    <Icon className="w-4 h-4" style={{ color: '#d8b4fe' }} />
+                  </div>
+                  <div className="min-w-0">
+                    <div
+                      className="text-[10px] font-bold tracking-wider uppercase"
+                      style={{ color: 'rgba(216, 180, 254, 0.72)' }}
+                    >
+                      {card.label}
+                    </div>
+                    <div
+                      className="text-xs font-semibold truncate mt-0.5"
+                      style={{ color: '#ffffff' }}
+                    >
+                      {card.value}
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              );
+            })}
+          </div>
+        </div>
+      </div>
 
-            {!notVerified && (error || oauthError) && (
-              <div className="mb-5 p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs">
-                {error || `Authentication error: ${oauthError}`}
-              </div>
-            )}
+      {/* RIGHT 50% — Clean White / Dark Sign-In Panel */}
+      <div
+        className="flex flex-col justify-center items-center px-6 py-12 sm:px-12"
+        style={{ backgroundColor: isDark ? '#090d16' : '#ffffff' }}
+      >
+        <div className="w-full max-w-sm">
+          <div
+            className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-semibold mb-4"
+            style={{
+              backgroundColor: isDark ? 'rgba(139, 92, 246, 0.16)' : '#f3e8ff',
+              color: isDark ? '#d8b4fe' : '#6b21a8',
+            }}
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />
+            Growth Studio Control Plane
+          </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+          <h2
+            className="text-2xl font-bold tracking-tight mb-1"
+            style={{ color: isDark ? '#f8fafc' : '#0f172a' }}
+          >
+            Welcome back
+          </h2>
+          <p
+            className="text-xs mb-6"
+            style={{ color: isDark ? '#94a3b8' : '#64748b' }}
+          >
+            Sign in to KASHTRIX Growth Studio operations console
+          </p>
+
+          {notVerified && (
+            <div
+              className="mb-5 p-3.5 rounded-xl text-xs flex items-start gap-2.5"
+              style={{
+                backgroundColor: isDark ? 'rgba(245, 158, 11, 0.12)' : '#fffbeb',
+                border: '1px solid rgba(245, 158, 11, 0.4)',
+                color: isDark ? '#fcd34d' : '#b45309',
+              }}
+            >
+              <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
               <div>
-                <label
-                  className={`block text-xs font-semibold mb-1.5 ${
-                    isDark ? 'text-slate-300' : 'text-slate-700'
-                  }`}
-                >
-                  Work Email
-                </label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@kashtrix.com"
-                    required
-                    className={`w-full pl-10 pr-4 py-3 rounded-xl border text-sm outline-none transition-all focus:ring-2 focus:ring-indigo-500/40 ${
-                      isDark
-                        ? 'bg-slate-900/90 border-slate-800 text-slate-100 placeholder:text-slate-500'
-                        : 'bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400'
-                    }`}
-                  />
+                <div className="font-bold">Not Verified User</div>
+                <div className="mt-0.5 opacity-90">
+                  Only admin-verified users can access this console. Please wait for Administrator
+                  verification.
                 </div>
               </div>
+            </div>
+          )}
 
-              <div>
-                <label
-                  className={`block text-xs font-semibold mb-1.5 ${
-                    isDark ? 'text-slate-300' : 'text-slate-700'
-                  }`}
-                >
-                  Password
-                </label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your password"
-                    minLength={6}
-                    required
-                    className={`w-full pl-10 pr-11 py-3 rounded-xl border text-sm outline-none transition-all focus:ring-2 focus:ring-indigo-500/40 ${
-                      isDark
-                        ? 'bg-slate-900/90 border-slate-800 text-slate-100 placeholder:text-slate-500'
-                        : 'bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400'
-                    }`}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 cursor-pointer"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
+          {!notVerified && (error || oauthError) && (
+            <div
+              className="mb-5 p-3.5 rounded-xl text-xs"
+              style={{
+                backgroundColor: isDark ? 'rgba(239, 68, 68, 0.12)' : '#fef2f2',
+                border: '1px solid rgba(239, 68, 68, 0.35)',
+                color: isDark ? '#fca5a5' : '#b91c1c',
+              }}
+            >
+              {error || `Authentication error: ${oauthError}`}
+            </div>
+          )}
 
-              <button
-                type="submit"
-                disabled={submitting}
-                className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 disabled:opacity-60 text-white font-semibold py-3 px-4 rounded-xl transition-all shadow-lg shadow-indigo-600/25 cursor-pointer"
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label
+                className="block text-xs font-semibold mb-1.5"
+                style={{ color: isDark ? '#cbd5e1' : '#334155' }}
               >
-                {submitting ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <>
-                    <span>Sign In</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </>
-                )}
-              </button>
-            </form>
+                Email
+              </label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter your email"
+                  required
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm outline-none transition-all focus:ring-2 focus:ring-purple-600/30"
+                  style={{
+                    backgroundColor: isDark ? '#111827' : '#ffffff',
+                    borderColor: isDark ? '#1f2937' : '#e2e8f0',
+                    color: isDark ? '#f8fafc' : '#0f172a',
+                  }}
+                />
+              </div>
+            </div>
 
-            {googleEnabled && (
-              <>
-                <div className="my-5 flex items-center gap-3">
-                  <div className={`h-px flex-1 ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`} />
-                  <span className="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
-                    Or
-                  </span>
-                  <div className={`h-px flex-1 ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`} />
-                </div>
-
-                <a
-                  href={getGoogleLoginUrl()}
-                  className={`w-full flex items-center justify-center gap-2.5 border font-semibold py-2.5 px-4 rounded-xl text-xs transition-colors ${
-                    isDark
-                      ? 'bg-slate-900 border-slate-800 hover:bg-slate-800 text-slate-200'
-                      : 'bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-800'
-                  }`}
+            <div>
+              <label
+                className="block text-xs font-semibold mb-1.5"
+                style={{ color: isDark ? '#cbd5e1' : '#334155' }}
+              >
+                Password
+              </label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  minLength={6}
+                  required
+                  className="w-full pl-10 pr-10 py-2.5 rounded-xl border text-sm outline-none transition-all focus:ring-2 focus:ring-purple-600/30"
+                  style={{
+                    backgroundColor: isDark ? '#111827' : '#ffffff',
+                    borderColor: isDark ? '#1f2937' : '#e2e8f0',
+                    color: isDark ? '#f8fafc' : '#0f172a',
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
                 >
-                  <Youtube className="w-4 h-4 text-red-500" />
-                  Sign in with Verified Google Account
-                </a>
-              </>
-            )}
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
 
-            <p className={`text-[11px] mt-6 text-center ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-              Protected workspace · Access requires administrator approval.
-            </p>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full flex items-center justify-center gap-2 font-semibold py-2.5 px-4 rounded-xl text-sm transition-all shadow-md cursor-pointer disabled:opacity-60"
+              style={{
+                backgroundColor: '#3b0d54',
+                color: '#ffffff',
+              }}
+            >
+              {submitting ? (
+                <Loader2 className="w-4 h-4 animate-spin" style={{ color: '#ffffff' }} />
+              ) : (
+                <>
+                  <LogIn className="w-4 h-4" style={{ color: '#ffffff' }} />
+                  <span style={{ color: '#ffffff' }}>Sign In to Console</span>
+                </>
+              )}
+            </button>
+          </form>
+
+          {googleEnabled && (
+            <>
+              <div className="my-4 flex items-center gap-3">
+                <div
+                  className="h-px flex-1"
+                  style={{ backgroundColor: isDark ? '#1f2937' : '#e2e8f0' }}
+                />
+                <span className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
+                  Or
+                </span>
+                <div
+                  className="h-px flex-1"
+                  style={{ backgroundColor: isDark ? '#1f2937' : '#e2e8f0' }}
+                />
+              </div>
+
+              <a
+                href={getGoogleLoginUrl()}
+                className="w-full flex items-center justify-center gap-2 border font-semibold py-2.5 px-4 rounded-xl text-xs transition-colors"
+                style={{
+                  backgroundColor: isDark ? '#111827' : '#f8fafc',
+                  borderColor: isDark ? '#1f2937' : '#e2e8f0',
+                  color: isDark ? '#e2e8f0' : '#1e293b',
+                }}
+              >
+                <Youtube className="w-4 h-4 text-red-500" />
+                Sign in with Verified Google Account
+              </a>
+            </>
+          )}
+
+          {/* Bottom Status Chips matching reference */}
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+            <span
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-medium"
+              style={{
+                borderColor: isDark ? '#1f2937' : '#e2e8f0',
+                color: isDark ? '#cbd5e1' : '#475569',
+                backgroundColor: isDark ? '#111827' : '#f8fafc',
+              }}
+            >
+              <Sparkles className="w-3 h-3 text-rose-500" /> AI Studio
+            </span>
+            <span
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-medium"
+              style={{
+                borderColor: isDark ? '#1f2937' : '#e2e8f0',
+                color: isDark ? '#cbd5e1' : '#475569',
+                backgroundColor: isDark ? '#111827' : '#f8fafc',
+              }}
+            >
+              <Zap className="w-3 h-3 text-purple-500" /> Omni-Channel
+            </span>
+            <span
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-medium"
+              style={{
+                borderColor: isDark ? '#1f2937' : '#e2e8f0',
+                color: isDark ? '#cbd5e1' : '#475569',
+                backgroundColor: isDark ? '#111827' : '#f8fafc',
+              }}
+            >
+              <ShieldCheck className="w-3 h-3 text-emerald-500" /> Verified Only
+            </span>
+          </div>
+
+          <div
+            className="mt-3 flex items-center justify-center gap-1.5 text-[11px]"
+            style={{ color: '#94a3b8' }}
+          >
+            <Lock className="w-3 h-3" />
+            <span>Encrypted Operator Session</span>
           </div>
         </div>
       </div>
