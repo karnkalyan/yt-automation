@@ -1,0 +1,64 @@
+# Dependencies
+node_modules/
+backend/node_modules/
+frontend/node_modules/
+
+# Build outputs
+dist/
+build/
+frontend/dist/
+
+# Environment files & secrets (NEVER commit real secrets)
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+cookies.txt
+credentials.json
+**/credentials.json
+client_secret*.json
+service-account*.json
+*.pem
+*.key
+
+# Uploaded & generated media (persisted via Docker volume on VPS)
+backend/uploads/**
+!backend/uploads/.gitkeep
+
+# External third-party skill clones & zip archives (optional runtime assets)
+backend/external-skill/
+
+# Large media & binary artifacts
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.webm
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.zip
+*.tar.gz
+
+# Python caches
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Scratch / one-off prompt files
+next-video-google-flow-5min.txt
+
+# Logs & OS / IDE files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

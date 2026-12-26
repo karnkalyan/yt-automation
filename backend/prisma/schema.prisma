@@ -1,0 +1,515 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum DiagnosisStatus {
+  HEALTHY
+  PACKAGING_ISSUE
+  HOOK_ISSUE
+  BOTH_OFF
+  STUCK_LOW_IMPRESSIONS
+}
+
+enum TriggerType {
+  NEW_COMMENT
+  STUCK_VIDEO_ALERT
+  SCHEDULED_UPLOAD
+}
+
+enum ActionType {
+  AUTO_REPLY
+  AI_REWRITE_METADATA
+  SET_PRIVACY
+}
+
+enum UploadJobStatus {
+  PENDING
+  UPLOADING
+  COMPLETED
+  FAILED
+}
+
+enum SocialPlatform {
+  FACEBOOK
+  INSTAGRAM
+  TIKTOK
+}
+
+enum SocialPostStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+  FAILED
+}
+
+model User {
+  id              String           @id @default(cuid())
+  email           String           @unique
+  name            String?
+  avatarUrl       String?          @db.Text
+  mcpApiKey       String           @unique
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  youtubeAccounts YouTubeAccount[]
+  socialAccounts  SocialAccount[]
+}
+
+model YouTubeAccount {
+  id                    String           @id @default(cuid())
+  userId                String
+  channelId             String           @unique
+  channelTitle          String
+  customUrl             String?
+  thumbnailUrl          String?          @db.Text
+  subscriberCount       BigInt           @default(0)
+  totalViews            BigInt           @default(0)
+  videoCount            Int              @default(0)
+  uploadsPlaylistId     String?
+  encryptedAccessToken  String           @db.Text
+  encryptedRefreshToken String           @db.Text
+  tokenExpiry           DateTime
+  lastSyncedAt          DateTime?
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  videos          Video[]
+  automationRules AutomationRule[]
+  uploadJobs      UploadJob[]
+
+  @@index([userId])
+}
+
+model Video {
+  id                      String                 @id @default(cuid())
+  youtubeAccountId        String
+  videoId                 String                 @unique
+  title                   String                 @db.VarChar(500)
+  description             String                 @db.LongText
+  tags                    Json?
+  categoryId              String?
+  privacyStatus           String                 @default("public")
+  publishedAt             DateTime?
+  duration                String?
+  viewCount               BigInt                 @default(0)
+  engagedViews            BigInt                 @default(0)
+  likeCount               BigInt                 @default(0)
+  commentCount            BigInt                 @default(0)
+  shares                  BigInt                 @default(0)
+  estimatedMinutesWatched Float                  @default(0)
+  impressions             BigInt?
+  ctr                     Float?
+  averageViewDuration     Float                  @default(0)
+  averageViewPercentage   Float                  @default(0)
+  subscribersGained       Int                    @default(0)
+  thumbnailUrl            String?                @db.Text
+  trafficSources          Json?
+  audienceWatchRatio      Json?
+  diagnosisStatus         DiagnosisStatus?
+  diagnosisSummary        String?                @db.LongText
+  isDeleted               Boolean                @default(false)
+  deletedAt               DateTime?
+  updatedAt               DateTime               @updatedAt
+  createdAt               DateTime               @default(now())
+
+  youtubeAccount   YouTubeAccount         @relation(fields: [youtubeAccountId], references: [id], onDelete: Cascade)
+  optimizationLogs VideoOptimizationLog[]
+  comments         Comment[]
+
+  @@index([youtubeAccountId])
+  @@index([youtubeAccountId, isDeleted])
+  @@index([diagnosisStatus])
+}
+
+model VideoOptimizationLog {
+  id                       String    @id @default(cuid())
+  videoId                  String
+  oldTitle                 String    @db.VarChar(500)
+  newTitle                 String    @db.VarChar(500)
+  oldTags                  Json?
+  newTags                  Json?
+  oldDescription           String    @db.LongText
+  newDescription           String    @db.LongText
+  suggestedThumbnailPrompt String?   @db.LongText
+  appliedToYouTube         Boolean   @default(false)
+  appliedAt                DateTime?
+  createdAt                DateTime  @default(now())
+
+  video Video @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@index([videoId])
+}
+
+model Comment {
+  id           String    @id @default(cuid())
+  videoId      String
+  commentId    String    @unique
+  authorName   String
+  authorAvatar String?   @db.Text
+  text         String    @db.LongText
+  likeCount    Int       @default(0)
+  publishedAt  DateTime?
+  replyCount   Int       @default(0)
+  isReplied    Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  video Video @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@index([videoId])
+  @@index([isReplied])
+}
+
+model AutomationRule {
+  id                   String      @id @default(cuid())
+  youtubeAccountId     String
+  name                 String
+  triggerType          TriggerType
+  conditionKeyword     String?
+  minHoursAfterPublish Int         @default(24)
+  actionType           ActionType
+  actionPayload        Json?
+  isActive             Boolean     @default(true)
+  lastRunAt            DateTime?
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
+
+  youtubeAccount YouTubeAccount @relation(fields: [youtubeAccountId], references: [id], onDelete: Cascade)
+
+  @@index([youtubeAccountId])
+  @@index([triggerType, isActive])
+}
+
+model UploadJob {
+  id               String          @id @default(cuid())
+  youtubeAccountId String
+  localFilePath    String          @db.Text
+  thumbnailPath    String?         @db.Text
+  title            String          @db.VarChar(500)
+  description      String          @db.LongText
+  tags             Json?
+  privacyStatus    String          @default("private")
+  scheduledAt      DateTime
+  status           UploadJobStatus @default(PENDING)
+  youtubeVideoId   String?
+  errorLog         String?         @db.LongText
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  youtubeAccount YouTubeAccount @relation(fields: [youtubeAccountId], references: [id], onDelete: Cascade)
+
+  @@index([youtubeAccountId])
+  @@index([status, scheduledAt])
+}
+
+model SocialAccount {
+  id                    String         @id @default(cuid())
+  userId                String
+  platform              SocialPlatform
+  accountId             String
+  accountName           String
+  handle                String?
+  avatarUrl             String?        @db.Text
+  metaPageId            String?
+  followerCount         BigInt         @default(0)
+  totalViews            BigInt         @default(0)
+  postCount             Int            @default(0)
+  encryptedAccessToken  String         @db.Text
+  encryptedRefreshToken String?        @db.Text
+  tokenExpiry           DateTime?
+  lastSyncedAt          DateTime?
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+
+  user          User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  posts         SocialPost[]
+  conversations SocialConversation[]
+
+  @@unique([platform, accountId])
+  @@index([userId])
+  @@index([platform])
+}
+
+model SocialPost {
+  id               String           @id @default(cuid())
+  socialAccountId  String
+  platform         SocialPlatform
+  externalPostId   String?
+  mediaType        String           @default("VIDEO")
+  mediaUrl         String?          @db.Text
+  videoUrl         String?          @db.Text
+  permalink        String?          @db.Text
+  localFilePath    String?          @db.Text
+  caption          String           @db.LongText
+  hashtags         Json?
+  views            BigInt           @default(0)
+  likes            BigInt           @default(0)
+  comments         BigInt           @default(0)
+  shares           BigInt           @default(0)
+  reach            BigInt           @default(0)
+  engagementRate   Float            @default(0)
+  diagnosisStatus  DiagnosisStatus?
+  diagnosisSummary String?          @db.LongText
+  isDeleted        Boolean          @default(false)
+  deletedAt        DateTime?
+  status           SocialPostStatus @default(DRAFT)
+  scheduledAt      DateTime?
+  publishedAt      DateTime?
+  errorLog         String?          @db.LongText
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  socialAccount SocialAccount   @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+  socialComments SocialComment[]
+
+  @@index([socialAccountId])
+  @@index([platform, status])
+  @@index([status, scheduledAt])
+}
+
+model SocialComment {
+  id                String         @id @default(cuid())
+  socialPostId      String
+  platform          SocialPlatform
+  externalCommentId String         @unique
+  authorName        String
+  authorAvatar      String?        @db.Text
+  text              String         @db.LongText
+  likeCount         Int            @default(0)
+  publishedAt       DateTime?
+  isReplied         Boolean        @default(false)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  socialPost SocialPost @relation(fields: [socialPostId], references: [id], onDelete: Cascade)
+
+  @@index([socialPostId])
+  @@index([platform, isReplied])
+}
+
+model SocialConversation {
+  id                String         @id @default(cuid())
+  socialAccountId   String
+  platform          SocialPlatform
+  externalThreadId  String
+  participantId     String?
+  participantName   String
+  participantAvatar String?        @db.Text
+  snippet           String?        @db.Text
+  messageCount      Int            @default(0)
+  unreadCount       Int            @default(0)
+  lastMessageAt     DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  socialAccount SocialAccount   @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+  messages      SocialMessage[]
+
+  @@unique([socialAccountId, externalThreadId])
+  @@index([socialAccountId, lastMessageAt])
+  @@index([platform])
+}
+
+model SocialMessage {
+  id                String   @id @default(cuid())
+  conversationId    String
+  externalMessageId String   @unique
+  senderId          String?
+  senderName        String
+  isFromPage        Boolean  @default(false)
+  text              String   @db.LongText
+  attachments       Json?
+  sentAt            DateTime @default(now())
+  createdAt         DateTime @default(now())
+
+  conversation SocialConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, sentAt])
+}
+
+model MetricSnapshot {
+  id            String   @id @default(cuid())
+  userId        String   @db.VarChar(64)
+  platform      String   @db.VarChar(24)
+  accountId     String   @db.VarChar(64)
+  accountName   String   @db.VarChar(255)
+  snapshotDate  DateTime
+  followers     BigInt   @default(0)
+  totalViews    BigInt   @default(0)
+  totalLikes    BigInt   @default(0)
+  totalComments BigInt   @default(0)
+  contentCount  Int      @default(0)
+  avgSeoScore   Float    @default(0)
+  avgEngagement Float    @default(0)
+  healthyCount  Int      @default(0)
+  videoMetrics  Json?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([platform, accountId, snapshotDate])
+  @@index([userId, platform, snapshotDate])
+  @@index([accountId, snapshotDate])
+}
+
+model SavedScript {
+  id               String   @id @default(cuid())
+  userId           String   @db.VarChar(64)
+  youtubeAccountId String?  @db.VarChar(64)
+  channelTitle     String?  @db.VarChar(255)
+  platform         String   @default("YOUTUBE") @db.VarChar(24)
+  title            String   @db.VarChar(500)
+  topic            String   @db.Text
+  format           String   @default("16:9") @db.VarChar(32)
+  duration         String   @default("2m 30s") @db.VarChar(48)
+  hookScore        Int      @default(85)
+  status           String   @default("DRAFT") @db.VarChar(32)
+  hooks            Json?
+  scriptText       String   @db.LongText
+  scenes           Json?
+  flowPrompt       String?  @db.LongText
+  tags             Json?
+  description      String?  @db.LongText
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([userId, status])
+  @@index([youtubeAccountId])
+}
+
+model VideoProject {
+  id            String   @id @default(cuid())
+  userId        String   @db.VarChar(64)
+  title         String   @db.VarChar(255)
+  description   String?  @db.Text
+  aspectRatio   String   @default("16:9") @db.VarChar(16)
+  width         Int      @default(1920)
+  height        Int      @default(1080)
+  fps           Int      @default(30)
+  durationSec   Float    @default(0)
+  timelineJson  Json
+  thumbnailUrl  String?  @db.VarChar(500)
+  status        String   @default("DRAFT") @db.VarChar(32)
+  lastExportUrl String?  @db.VarChar(500)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  mediaAssets MediaAsset[]
+  renderJobs  RenderJob[]
+  aiEdits     AiEditHistory[]
+
+  @@index([userId, updatedAt])
+  @@index([status])
+}
+
+model MediaAsset {
+  id           String   @id @default(cuid())
+  userId       String   @db.VarChar(64)
+  projectId    String?  @db.VarChar(64)
+  name         String   @db.VarChar(255)
+  kind         String   @default("VIDEO") @db.VarChar(24)
+  mimeType     String   @default("video/mp4") @db.VarChar(100)
+  filePath     String   @db.VarChar(500)
+  publicUrl    String   @db.VarChar(500)
+  thumbnailUrl String?  @db.VarChar(500)
+  durationSec  Float    @default(0)
+  width        Int      @default(0)
+  height       Int      @default(0)
+  fps          Float    @default(30)
+  sizeBytes    BigInt   @default(0)
+  hasAudio     Boolean  @default(true)
+  waveformJson Json?
+  analysisJson Json?
+  createdAt    DateTime @default(now())
+
+  project VideoProject? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([projectId, kind])
+}
+
+model RenderJob {
+  id            String    @id @default(cuid())
+  userId        String    @db.VarChar(64)
+  projectId     String    @db.VarChar(64)
+  status        String    @default("QUEUED") @db.VarChar(24)
+  progressPct   Int       @default(0)
+  stageMessage  String    @default("Queued for FFmpeg render") @db.VarChar(255)
+  outputFormat  String    @default("mp4") @db.VarChar(16)
+  resolution    String    @default("1920x1080") @db.VarChar(32)
+  fps           Int       @default(30)
+  outputPath    String?   @db.VarChar(500)
+  outputUrl     String?   @db.VarChar(500)
+  fileSizeBytes BigInt    @default(0)
+  errorMessage  String?   @db.Text
+  startedAt     DateTime?
+  completedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  project VideoProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([projectId, status])
+}
+
+model AiEditHistory {
+  id                 String   @id @default(cuid())
+  userId             String   @db.VarChar(64)
+  projectId          String   @db.VarChar(64)
+  prompt             String   @db.Text
+  skillId            String   @default("ai_video_editor") @db.VarChar(64)
+  analysisSummary    Json?
+  changesSummary     String?  @db.Text
+  beforeTimelineJson Json?
+  afterTimelineJson  Json
+  createdAt          DateTime @default(now())
+
+  project VideoProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
+  @@index([userId, createdAt])
+}
+
+model ScheduledUpload {
+  id                  String    @id @default(cuid())
+  userId              String    @db.VarChar(64)
+  projectId           String?   @db.VarChar(64)
+  renderJobId         String?   @db.VarChar(64)
+  groupId             String    @db.VarChar(64)
+  platform            String    @db.VarChar(24)
+  accountId           String    @db.VarChar(64)
+  accountName         String    @db.VarChar(255)
+  mediaPath           String?   @db.VarChar(500)
+  mediaUrl            String?   @db.VarChar(500)
+  thumbnailPath       String?   @db.VarChar(500)
+  thumbnailUrl        String?   @db.VarChar(500)
+  mediaType           String    @default("VIDEO") @db.VarChar(24)
+  title               String    @db.VarChar(500)
+  description         String    @db.LongText
+  tagsJson            Json?
+  hashtagsJson        Json?
+  category            String    @default("Science & Technology") @db.VarChar(100)
+  language            String    @default("en") @db.VarChar(24)
+  visibility          String    @default("public") @db.VarChar(32)
+  platformOptionsJson Json?
+  scheduledAt         DateTime
+  timezone            String    @default("UTC") @db.VarChar(64)
+  status              String    @default("scheduled") @db.VarChar(24)
+  attempts            Int       @default(0)
+  maxAttempts         Int       @default(3)
+  lastError           String?   @db.Text
+  remotePostId        String?   @db.VarChar(128)
+  remoteUrl           String?   @db.VarChar(500)
+  publishedAt         DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([userId, scheduledAt])
+  @@index([status, scheduledAt])
+  @@index([groupId])
+}
