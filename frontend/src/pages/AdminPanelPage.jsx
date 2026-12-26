@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   ShieldCheck,
   Youtube,
@@ -54,6 +54,7 @@ const PROVIDER_STYLE = {
 
 export default function AdminPanelPage() {
   const { user, refreshUser } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   const isAdmin = user?.role === 'ADMIN';
 
   const [loading, setLoading] = useState(true);
@@ -117,6 +118,15 @@ export default function AdminPanelPage() {
       setLoading(false);
     }
   }, [isAdmin, user]);
+
+  useEffect(() => {
+    const errParam = searchParams.get('error');
+    if (errParam) {
+      showToast('error', errParam);
+      searchParams.delete('error');
+      setSearchParams(searchParams, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   useEffect(() => {
     loadData();

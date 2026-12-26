@@ -153,14 +153,15 @@ export async function changePassword(req, res) {
 }
 
 export function initiateGoogleAuth(req, res) {
+  const linkToken = typeof req.query.linkToken === 'string' ? req.query.linkToken.trim() : '';
   if (!env.googleClientId || !env.googleClientSecret) {
+    const targetPath = linkToken ? '/admin' : '/login';
     return res.redirect(
-      `${env.frontendUrl}/login?error=${encodeURIComponent(
-        'Google/YouTube OAuth is not configured yet. Sign in with email/password and configure it in Admin -> Integrations.'
+      `${env.frontendUrl}${targetPath}?error=${encodeURIComponent(
+        'Google/YouTube OAuth is not configured yet. Add your Google Client ID & Secret in Admin -> Integrations first.'
       )}`
     );
   }
-  const linkToken = typeof req.query.linkToken === 'string' ? req.query.linkToken.trim() : '';
   let state = '';
   let forceSelect = false;
 
