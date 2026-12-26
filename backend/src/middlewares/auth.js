@@ -25,7 +25,16 @@ export async function requireAuth(req, res, next) {
     const payload = jwt.verify(token, env.jwtSecret);
     const user = await prisma.user.findUnique({
       where: { id: payload.sub },
-      include: {
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        avatarUrl: true,
+        mcpApiKey: true,
+        createdAt: true,
+        updatedAt: true,
+        passwordHash: true,
         youtubeAccounts: {
           select: {
             id: true,
@@ -39,6 +48,18 @@ export async function requireAuth(req, res, next) {
             lastSyncedAt: true,
           },
         },
+        socialAccounts: {
+          select: {
+            id: true,
+            platform: true,
+            accountId: true,
+            accountName: true,
+            handle: true,
+            avatarUrl: true,
+            followerCount: true,
+            lastSyncedAt: true,
+          },
+        },
       },
     });
 
@@ -46,7 +67,11 @@ export async function requireAuth(req, res, next) {
       return res.status(401).json({ error: 'User account not found.' });
     }
 
-    req.user = user;
+    const { passwordHash, ...safeUser } = user;
+    req.user = {
+      ...safeUser,
+      hasPassword: Boolean(passwordHash),
+    };
     next();
   } catch (err) {
     if (err.name === 'TokenExpiredError') {
@@ -54,6 +79,13 @@ export async function requireAuth(req, res, next) {
     }
     return res.status(401).json({ error: 'Invalid authentication token.' });
   }
+}
+
+export function requireAdmin(req, res, next) {
+  if (!req.user || req.user.role !== 'ADMIN') {
+    return res.status(403).json({ error: 'Admin privileges required.' });
+  }
+  next();
 }
 
 export async function requireMcpAuth(req, res, next) {

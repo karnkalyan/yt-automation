@@ -32,7 +32,7 @@ import {
 } from 'recharts';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { api } from '../services/api';
+import { api, getGoogleLoginUrl } from '../services/api';
 import DiagnosisBadge from '../components/DiagnosisBadge';
 import {
   Button,
@@ -376,12 +376,26 @@ export default function DashboardPage() {
 
   if (!activeAccountId) {
     return (
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-10 text-center max-w-lg mx-auto mt-10">
-        <h2 className="text-lg font-bold mb-2">Connect Your YouTube Channel</h2>
+      <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-10 text-center max-w-xl mx-auto mt-10 space-y-4">
+        <h2 className="text-xl font-bold">Connect Your Channels &amp; Platforms</h2>
         <p className="text-sm text-slate-400">
-          Connect Google OAuth from the sidebar to sync live analytics, retention trends, and AI
-          optimization diagnostics.
+          You&apos;re signed in! Connect your YouTube channel, Facebook Page, Instagram Business, or
+          TikTok account to start syncing live analytics, diagnostics, and automation workflows.
         </p>
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <a
+            href={getGoogleLoginUrl(true)}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-semibold transition-colors"
+          >
+            Connect YouTube Channel
+          </a>
+          <Link
+            to="/admin"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition-colors"
+          >
+            Admin &amp; Social Integrations
+          </Link>
+        </div>
       </div>
     );
   }

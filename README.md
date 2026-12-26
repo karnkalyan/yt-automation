@@ -1,88 +1,49 @@
 # yt-automation (Kashtrix Growth & Video Automation Studio)
 
-Multi-channel YouTube & Social Media Growth, Analytics, AI Video Editor, HyperFrames Motion Graphics Studio, and MCP Automation platform.
+Multi-channel YouTube, Facebook, Instagram & TikTok Growth, Analytics, AI Video Editor, HyperFrames Motion Studio, Admin Integration Hub, and MCP Automation platform.
 
-- **Backend:** Node.js (Express + Prisma ORM + MySQL + FFmpeg + HyperFrames + Python `edge-tts`/`yt-dlp`)
-- **Frontend:** React 19 + Vite + Tailwind CSS v4 (served via Nginx in Docker)
-- **Database:** Uses your **existing external MySQL** server via `DATABASE_URL` (no MySQL container is spun up by Docker Compose).
+- **Authentication:** Email/Password Login & Registration (first user becomes Admin, or seed via `DEFAULT_ADMIN_EMAIL` / `DEFAULT_ADMIN_PASSWORD`). Connect YouTube, Facebook, Instagram & TikTok *after* signing in.
+- **Dynamic Admin Panel (`/admin`):** Manage YouTube/Google, Meta (Facebook + Instagram), TikTok, and Gemini AI credentials live in MySQL (AES-256-GCM encrypted) with automatic fallback to `.env` defaults.
+- **External MySQL Ready:** Connects directly to your existing VPS MySQL server via `DATABASE_URL` (**no MySQL container created**).
 
 ---
 
-## VPS Deployment (Docker + Existing MySQL)
+## VPS Deployment (Existing MySQL + Host Nginx `/api` Same-Domain Origin)
 
-### 1. Clone the repository
+### 1. Create the `yt_automation` database on your existing MySQL container
+
+```bash
+docker exec -i kisan-mysql mysql -uroot -p'YOUR_MYSQL_PASSWORD' \
+  -e "CREATE DATABASE IF NOT EXISTS yt_automation CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+```
+
+### 2. Clone & configure `.env`
 
 ```bash
 git clone https://github.com/karnkalyan/yt-automation.git
 cd yt-automation
-```
-
-### 2. Configure `.env`
-
-```bash
 cp .env.example .env
 nano .env
 ```
 
-Set your existing MySQL connection URL and credentials:
+Set `DATABASE_URL` pointing to your existing MySQL on `host.docker.internal:3307/yt_automation`, plus `FRONTEND_URL`, `JWT_SECRET`, `ENCRYPTION_KEY`, and your default OAuth/Gemini keys.
 
-```env
-APP_PORT=80
-FRONTEND_URL=https://your-domain.com
-
-# If MySQL runs on the same VPS host:
-DATABASE_URL="mysql://DB_USER:DB_PASSWORD@host.docker.internal:3306/yt_automation"
-# Or remote MySQL host/IP:
-# DATABASE_URL="mysql://DB_USER:DB_PASSWORD@10.0.0.5:3306/yt_automation"
-
-AUTO_DB_PUSH=true
-JWT_SECRET=your-long-random-secret
-ENCRYPTION_KEY=64-char-hex-string
-GOOGLE_CLIENT_ID=...
-GOOGLE_CLIENT_SECRET=...
-GOOGLE_REDIRECT_URI=https://your-domain.com/api/auth/google/callback
-GEMINI_API_KEY=...
-```
-
-> **Note for VPS host MySQL:** Make sure your MySQL user allows connections from Docker's bridge subnet (e.g. `172.17.0.0/16` or `%`) and MySQL is listening on the Docker bridge IP or `0.0.0.0`.
-
-### 3. Build & start with Docker Compose
+### 3. Build & launch containers
 
 ```bash
 docker compose up -d --build
-```
-
-Verify containers and backend health:
-
-```bash
 docker compose ps
-curl http://127.0.0.1:${BACKEND_PORT:-4000}/api/health
+curl http://127.0.0.1:4100/api/health
 ```
 
-Generated videos, thumbnails, and editor uploads persist on the host in `./backend/uploads`.
-
----
-
-## Local Development (Without Docker)
-
-### Backend
+### 4. Configure VPS Host Nginx (same domain origin for `/` and `/api`)
 
 ```bash
-cd backend
-cp .env.example .env
-npm install
-npx prisma generate
-npx prisma db push
-npm run dev
+sudo cp vps-nginx.conf.example /etc/nginx/sites-available/yt-automation
+sudo sed -i 's/your-domain.com/YOUR_ACTUAL_DOMAIN/g' /etc/nginx/sites-available/yt-automation
+sudo ln -sf /etc/nginx/sites-available/yt-automation /etc/nginx/sites-enabled/yt-automation
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d YOUR_ACTUAL_DOMAIN
 ```
 
-### Frontend
-
-```bash
-cd frontend
-cp .env.example .env
-npm install
-npm run dev
-```
-
-Open `http://localhost:5173`.
+Visit `https://YOUR_ACTUAL_DOMAIN/login` to create your Admin account (or sign in with `DEFAULT_ADMIN_EMAIL`), then open **Admin & Integrations** (`/admin`) to connect YouTube, Facebook, Instagram, and TikTok or update any API credentials live.

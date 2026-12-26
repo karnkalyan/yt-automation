@@ -3,14 +3,144 @@ import { google } from 'googleapis';
 import { prisma, serializeBigInt } from '../config/db.js';
 import { env } from '../config/env.js';
 import { createOAuth2Client, generateAuthUrl } from '../config/google.js';
-import { encryptToken, generateMcpApiKey } from '../utils/crypto.js';
+import { encryptToken, generateMcpApiKey, hashPassword, verifyPassword } from '../utils/crypto.js';
 import { signUserJwt } from '../middlewares/auth.js';
 import { fetchMyChannel } from '../services/youtubeService.js';
 import { syncYouTubeAccount } from '../services/syncService.js';
 import { logger } from '../utils/logger.js';
 import { AppError } from '../middlewares/errorHandler.js';
 
+function sanitizeUserForClient(user) {
+  if (!user) return null;
+  const { passwordHash, ...safe } = user;
+  return serializeBigInt({
+    ...safe,
+    hasPassword: Boolean(passwordHash),
+  });
+}
+
+export async function getAuthSetupStatus(_req, res) {
+  const userCount = await prisma.user.count();
+  res.json({
+    hasUsers: userCount > 0,
+    googleOAuthConfigured: Boolean(env.googleClientId && env.googleClientSecret),
+    metaOAuthConfigured: Boolean(env.metaAppId && env.metaAppSecret),
+    tiktokOAuthConfigured: Boolean(env.tiktokClientKey && env.tiktokClientSecret),
+  });
+}
+
+export async function registerWithEmail(req, res) {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const password = String(req.body?.password || '');
+  const name = String(req.body?.name || '').trim();
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new AppError('Please enter a valid email address.', 400);
+  }
+  if (password.length < 6) {
+    throw new AppError('Password must be at least 6 characters long.', 400);
+  }
+
+  const existing = await prisma.user.findUnique({ where: { email } });
+  if (existing) {
+    throw new AppError('An account with this email already exists. Please sign in.', 409);
+  }
+
+  // First registered account automatically becomes ADMIN
+  const existingUserCount = await prisma.user.count();
+  const role = existingUserCount === 0 ? 'ADMIN' : 'USER';
+
+  const user = await prisma.user.create({
+    data: {
+      email,
+      name: name || email.split('@')[0],
+      passwordHash: hashPassword(password),
+      role,
+      mcpApiKey: generateMcpApiKey(),
+    },
+    include: {
+      youtubeAccounts: true,
+      socialAccounts: true,
+    },
+  });
+
+  const token = signUserJwt(user);
+  res.status(201).json({
+    token,
+    user: sanitizeUserForClient(user),
+    message: role === 'ADMIN' ? 'Admin account created successfully.' : 'Account created successfully.',
+  });
+}
+
+export async function loginWithEmail(req, res) {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const password = String(req.body?.password || '');
+
+  if (!email || !password) {
+    throw new AppError('Email and password are required.', 400);
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { email },
+    include: {
+      youtubeAccounts: true,
+      socialAccounts: true,
+    },
+  });
+
+  if (!user || !user.passwordHash) {
+    throw new AppError(
+      user && !user.passwordHash
+        ? 'This account was created via Google OAuth and has no password set yet. Sign in with Google or reset via Admin.'
+        : 'Invalid email or password.',
+      401
+    );
+  }
+
+  if (!verifyPassword(password, user.passwordHash)) {
+    throw new AppError('Invalid email or password.', 401);
+  }
+
+  const token = signUserJwt(user);
+  res.json({
+    token,
+    user: sanitizeUserForClient(user),
+  });
+}
+
+export async function changePassword(req, res) {
+  const currentPassword = String(req.body?.currentPassword || '');
+  const newPassword = String(req.body?.newPassword || '');
+
+  if (newPassword.length < 6) {
+    throw new AppError('New password must be at least 6 characters long.', 400);
+  }
+
+  const dbUser = await prisma.user.findUnique({ where: { id: req.user.id } });
+  if (!dbUser) throw new AppError('User not found.', 404);
+
+  if (dbUser.passwordHash) {
+    if (!currentPassword || !verifyPassword(currentPassword, dbUser.passwordHash)) {
+      throw new AppError('Current password is incorrect.', 400);
+    }
+  }
+
+  await prisma.user.update({
+    where: { id: req.user.id },
+    data: { passwordHash: hashPassword(newPassword) },
+  });
+
+  res.json({ message: 'Password updated successfully.' });
+}
+
 export function initiateGoogleAuth(req, res) {
+  if (!env.googleClientId || !env.googleClientSecret) {
+    return res.redirect(
+      `${env.frontendUrl}/login?error=${encodeURIComponent(
+        'Google/YouTube OAuth is not configured yet. Sign in with email/password and configure it in Admin -> Integrations.'
+      )}`
+    );
+  }
   const linkToken = typeof req.query.linkToken === 'string' ? req.query.linkToken.trim() : '';
   let state = '';
   let forceSelect = false;
@@ -73,6 +203,7 @@ export async function handleGoogleCallback(req, res) {
   }
 
   // Use existing logged-in user when linking an extra channel; otherwise upsert user by Google email
+  const totalUsers = linkedUser ? 1 : await prisma.user.count();
   const user =
     linkedUser ||
     (await prisma.user.upsert({
@@ -85,6 +216,7 @@ export async function handleGoogleCallback(req, res) {
         email: profile.email,
         name: profile.name || profile.email.split('@')[0],
         avatarUrl: profile.picture || null,
+        role: totalUsers === 0 ? 'ADMIN' : 'USER',
         mcpApiKey: generateMcpApiKey(),
       },
     }));

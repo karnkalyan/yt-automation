@@ -31,6 +31,7 @@ import MediaGalleryPage from './pages/MediaGalleryPage';
 import UploadStudioPage from './pages/UploadStudioPage';
 import VideoEditorPage from './pages/VideoEditorPage';
 import YtSkillsPage from './pages/YtSkillsPage';
+import AdminPanelPage from './pages/AdminPanelPage';
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
@@ -125,6 +126,7 @@ export default function App() {
                 <Route path="automation" element={<AutomationPage />} />
                 <Route path="social-hub" element={<SocialHubPage />} />
                 <Route path="platform/:platform" element={<PlatformWorkspacePage />} />
+                <Route path="admin" element={<AdminPanelPage />} />
                 <Route path="mcp" element={<McpSettingsPage />} />
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />

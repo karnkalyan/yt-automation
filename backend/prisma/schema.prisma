@@ -50,6 +50,8 @@ enum SocialPostStatus {
 model User {
   id              String           @id @default(cuid())
   email           String           @unique
+  passwordHash    String?          @db.VarChar(255)
+  role            String           @default("USER") @db.VarChar(24)
   name            String?
   avatarUrl       String?          @db.Text
   mcpApiKey       String           @unique
@@ -57,6 +59,20 @@ model User {
   updatedAt       DateTime         @updatedAt
   youtubeAccounts YouTubeAccount[]
   socialAccounts  SocialAccount[]
+}
+
+model PlatformIntegration {
+  id              String   @id @default(cuid())
+  provider        String   @unique @db.VarChar(32)
+  displayName     String   @db.VarChar(100)
+  isEnabled       Boolean  @default(true)
+  clientId        String?  @db.Text
+  encryptedSecret String?  @db.Text
+  redirectUri     String?  @db.Text
+  extraConfigJson Json?
+  updatedByUserId String?  @db.VarChar(64)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 }
 
 model YouTubeAccount {

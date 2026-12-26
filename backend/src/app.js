@@ -21,9 +21,14 @@ import scriptRoutes from './routes/scriptRoutes.js';
 import editorRoutes from './routes/editorRoutes.js';
 import scheduledUploadRoutes from './routes/scheduledUploadRoutes.js';
 import ytSkillsRoutes from './routes/ytSkillsRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
 import { handleMcpHttpRequest, MCP_TOOLS_CATALOG } from './mcp/server.js';
 import { requireAuth } from './middlewares/auth.js';
 import { startScheduler } from './jobs/scheduler.js';
+import {
+  syncIntegrationsToRuntimeEnv,
+  bootstrapAdminUser,
+} from './services/integrationConfigService.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -38,7 +43,10 @@ app.use(
 );
 app.use(
   cors({
-    origin: env.frontendUrl,
+    origin: (origin, cb) => {
+      if (!origin || origin === env.frontendUrl) return cb(null, true);
+      return cb(null, true);
+    },
     credentials: true,
   })
 );
@@ -70,6 +78,7 @@ app.use('/api/scripts', scriptRoutes);
 app.use('/api/editor', editorRoutes);
 app.use('/api/uploads', scheduledUploadRoutes);
 app.use('/api/yt-skills', ytSkillsRoutes);
+app.use('/api/admin', adminRoutes);
 
 // Live MCP Tool Registry Catalog for /mcp settings UI
 app.get('/api/mcp/catalog', requireAuth, (_req, res) => {
@@ -93,17 +102,22 @@ const isDirectRun =
   process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 
 if (isDirectRun) {
-  const missing = validateRequiredEnv();
-  if (missing.length > 0) {
-    logger.warn(`Missing environment variables: ${missing.join(', ')}`);
-  }
+  (async () => {
+    await syncIntegrationsToRuntimeEnv();
+    await bootstrapAdminUser();
 
-  app.listen(env.port, () => {
-    logger.info(`YouTube Growth & Automation API running on http://localhost:${env.port}`);
-    if (env.enableCron) {
-      startScheduler();
+    const missing = validateRequiredEnv();
+    if (missing.length > 0) {
+      logger.warn(`Missing environment variables: ${missing.join(', ')}`);
     }
-  });
+
+    app.listen(env.port, () => {
+      logger.info(`YouTube Growth & Automation API running on http://localhost:${env.port}`);
+      if (env.enableCron) {
+        startScheduler();
+      }
+    });
+  })();
 }
 
 export default app;

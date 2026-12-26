@@ -54,6 +54,7 @@ venv/
 
 # Scratch / one-off prompt files
 next-video-google-flow-5min.txt
+tomorrow-circuit-*.txt
 
 # Logs & OS / IDE files
 *.log

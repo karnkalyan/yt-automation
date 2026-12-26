@@ -1,0 +1,61 @@
+# VPS Host Nginx Reverse Proxy (Same-Domain Origin: / -> Frontend, /api & /uploads -> Backend)
+# Copy to: /etc/nginx/sites-available/yt-automation
+# Enable:  sudo ln -s /etc/nginx/sites-available/yt-automation /etc/nginx/sites-enabled/
+# Test:    sudo nginx -t && sudo systemctl reload nginx
+# SSL:     sudo certbot --nginx -d your-domain.com
+
+server {
+    listen 80;
+    server_name your-domain.com;
+
+    # Allow large video uploads up to 2 GB
+    client_max_body_size 2G;
+
+    # Backend REST API on the SAME domain origin (/api)
+    location /api/ {
+        proxy_pass http://127.0.0.1:4100;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_connect_timeout 60s;
+        proxy_send_timeout 960s;
+        proxy_read_timeout 960s;
+        proxy_request_buffering off;
+    }
+
+    # Streamable HTTP MCP Endpoint
+    location /mcp {
+        proxy_pass http://127.0.0.1:4100;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 300s;
+    }
+
+    # Generated videos, thumbnails, and editor uploads
+    location /uploads/ {
+        proxy_pass http://127.0.0.1:4100;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 300s;
+    }
+
+    # React Frontend SPA
+    location / {
+        proxy_pass http://127.0.0.1:8085;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+    }
+}

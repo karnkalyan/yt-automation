@@ -44,3 +44,20 @@ export function decryptToken(payload) {
 export function generateMcpApiKey() {
   return `ytm_${crypto.randomBytes(24).toString('hex')}`;
 }
+
+export function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(String(password), salt, 64).toString('hex');
+  return `scrypt$${salt}$${derived}`;
+}
+
+export function verifyPassword(password, storedHash) {
+  if (!storedHash || !password) return false;
+  const parts = String(storedHash).split('$');
+  if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
+  const [, salt, originalHex] = parts;
+  const derived = crypto.scryptSync(String(password), salt, 64);
+  const original = Buffer.from(originalHex, 'hex');
+  if (derived.length !== original.length) return false;
+  return crypto.timingSafeEqual(derived, original);
+}

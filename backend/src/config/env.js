@@ -34,7 +34,13 @@ export const env = {
     process.env.TIKTOK_REDIRECT_URI || 'http://localhost:4000/api/social/auth/tiktok/callback',
   enableCron: parseBool(process.env.ENABLE_CRON, true),
   mcpApiKey: process.env.MCP_API_KEY || '',
+  defaultAdminEmail: (process.env.DEFAULT_ADMIN_EMAIL || '').trim().toLowerCase(),
+  defaultAdminPassword: process.env.DEFAULT_ADMIN_PASSWORD || '',
+  defaultAdminName: process.env.DEFAULT_ADMIN_NAME || 'Admin',
 };
+
+// Snapshot of initial .env defaults so Admin Panel overrides can reset cleanly
+export const envDefaults = { ...env };
 
 export function validateRequiredEnv() {
   const missing = [];

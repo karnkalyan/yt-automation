@@ -28,6 +28,7 @@ import {
   UploadCloud,
   Clapperboard,
   Sparkles,
+  ShieldCheck,
 } from 'lucide-react';
 import { formatRelativeTime, getPlatformTheme } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
@@ -118,6 +119,7 @@ export default function Layout() {
       items: [
         { to: '/upload', label: 'Uploader & Publisher', icon: UploadCloud, iconColor: 'text-blue-400' },
         { to: '/automation', label: 'Automation & Workflows', icon: Zap, iconColor: 'text-amber-400' },
+        { to: '/admin', label: 'Admin & Integrations', icon: ShieldCheck, iconColor: 'text-emerald-400' },
         { to: '/mcp', label: 'MCP Server & API', icon: Terminal, iconColor: 'text-purple-400' },
       ],
     },

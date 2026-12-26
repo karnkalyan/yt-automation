@@ -51,8 +51,22 @@ async function request(path, options = {}) {
 
 export const api = {
   // Auth
+  getAuthSetupStatus: () => request('/auth/setup-status'),
+  loginWithEmail: (payload) => request('/auth/login', { method: 'POST', body: payload }),
+  registerWithEmail: (payload) => request('/auth/register', { method: 'POST', body: payload }),
+  changePassword: (payload) => request('/auth/change-password', { method: 'POST', body: payload }),
   getMe: () => request('/auth/me'),
   rotateMcpKey: () => request('/auth/mcp-key/rotate', { method: 'POST' }),
+
+  // Admin Panel & Dynamic Platform Integrations
+  getAdminIntegrations: () => request('/admin/integrations'),
+  saveAdminIntegration: (provider, payload) =>
+    request(`/admin/integrations/${encodeURIComponent(provider)}`, { method: 'PUT', body: payload }),
+  resetAdminIntegration: (provider) =>
+    request(`/admin/integrations/${encodeURIComponent(provider)}`, { method: 'DELETE' }),
+  listAdminUsers: () => request('/admin/users'),
+  updateAdminUserRole: (id, role) =>
+    request(`/admin/users/${id}/role`, { method: 'PATCH', body: { role } }),
 
   // Channels
   listChannels: () => request('/channels'),

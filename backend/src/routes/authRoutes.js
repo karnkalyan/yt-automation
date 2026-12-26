@@ -1,5 +1,9 @@
 import { Router } from 'express';
 import {
+  getAuthSetupStatus,
+  registerWithEmail,
+  loginWithEmail,
+  changePassword,
   initiateGoogleAuth,
   handleGoogleCallback,
   getCurrentUser,
@@ -10,6 +14,10 @@ import { asyncHandler } from '../middlewares/errorHandler.js';
 
 const router = Router();
 
+router.get('/setup-status', asyncHandler(getAuthSetupStatus));
+router.post('/register', asyncHandler(registerWithEmail));
+router.post('/login', asyncHandler(loginWithEmail));
+router.post('/change-password', requireAuth, asyncHandler(changePassword));
 router.get('/google', initiateGoogleAuth);
 router.get('/google/callback', asyncHandler(handleGoogleCallback));
 router.get('/me', requireAuth, asyncHandler(getCurrentUser));
