@@ -230,6 +230,128 @@ export async function fetchYouTubeUrlMetadata(youtubeUrl) {
 }
 
 /**
+ * Downloads timestamped auto-subtitles / captions (VTT) via yt-dlp in ~1-2s
+ * and formats them as `[12s] spoken line` so Gemini analyzes REAL speech & skips anchor intros / outros.
+ */
+async function fetchYouTubeTranscriptWithTimestamps(youtubeUrl, maxChars = 6500) {
+  const tmpPrefix = path.join(shortsDir, `subs-${Date.now()}-${Math.floor(Math.random() * 1000)}`);
+  try {
+    const authArgs = getYtDlpAuthArgs();
+    await execFileAsync(
+      'yt-dlp',
+      [
+        '--skip-download',
+        '--write-auto-sub',
+        '--write-sub',
+        '--sub-lang',
+        'en,hi,en-US,en-GB',
+        '--sub-format',
+        'vtt',
+        '--no-warnings',
+        '--no-playlist',
+        '-o',
+        tmpPrefix,
+        ...authArgs,
+        youtubeUrl,
+      ],
+      { timeout: 35000, maxBuffer: 8 * 1024 * 1024 }
+    );
+
+    const dirFiles = fs.readdirSync(shortsDir);
+    const base = path.basename(tmpPrefix);
+    const vttFile = dirFiles.find((f) => f.startsWith(base) && f.endsWith('.vtt'));
+    if (!vttFile) return '';
+
+    const rawVtt = fs.readFileSync(path.join(shortsDir, vttFile), 'utf8');
+    // Parse VTT cues into deduplicated `[XXs] text` lines
+    const lines = rawVtt.split(/\r?\n/);
+    const entries = [];
+    let currentSec = null;
+    let lastText = '';
+
+    for (const line of lines) {
+      const timeMatch = line.match(/^(?:(\d{1,2}):)?(\d{2}):(\d{2})\.\d{3}\s+-->/);
+      if (timeMatch) {
+        const hrs = Number(timeMatch[1] || 0);
+        const mins = Number(timeMatch[2] || 0);
+        const secs = Number(timeMatch[3] || 0);
+        currentSec = hrs * 3600 + mins * 60 + secs;
+        continue;
+      }
+      if (currentSec === null) continue;
+      const clean = line
+        .replace(/<[^>]+>/g, '')
+        .replace(/&amp;/g, '&')
+        .replace(/&gt;/g, '>')
+        .replace(/&lt;/g, '<')
+        .trim();
+      if (!clean || /^(WEBVTT|Kind:|Language:|\d+)$/i.test(clean)) continue;
+      if (clean === lastText || lastText.endsWith(clean)) continue;
+      lastText = clean;
+      if (entries.length === 0 || currentSec - entries[entries.length - 1].sec >= 4) {
+        entries.push({ sec: currentSec, text: clean });
+      } else {
+        entries[entries.length - 1].text += ` ${clean}`;
+      }
+    }
+
+    let out = '';
+    for (const e of entries) {
+      const row = `[${e.sec}s] ${e.text}\n`;
+      if (out.length + row.length > maxChars) break;
+      out += row;
+    }
+    return out.trim();
+  } catch (err) {
+    logger.warn(`Transcript fetch skipped (${err.message?.slice(0, 120)})`);
+    return '';
+  } finally {
+    try {
+      const base = path.basename(tmpPrefix);
+      for (const f of fs.readdirSync(shortsDir)) {
+        if (f.startsWith(base)) fs.unlink(path.join(shortsDir, f), () => {});
+      }
+    } catch {
+      // ignore cleanup error
+    }
+  }
+}
+
+/**
+ * Detects major visual scene cut timestamps via FFmpeg when a local source file is available.
+ */
+async function detectSceneCutsForFile(filePath, maxCuts = 40) {
+  try {
+    const { stderr } = await execFileAsync(
+      'ffmpeg',
+      [
+        '-i',
+        filePath,
+        '-vf',
+        "select='gt(scene,0.32)',showinfo",
+        '-f',
+        'null',
+        '-',
+      ],
+      { timeout: 35000, maxBuffer: 10 * 1024 * 1024 }
+    );
+    const cuts = [];
+    const re = /pts_time:(\d+(?:\.\d+)?)/g;
+    let m;
+    while ((m = re.exec(stderr)) !== null) {
+      const t = Math.round(Number(m[1]));
+      if (cuts.length === 0 || t - cuts[cuts.length - 1] >= 4) {
+        cuts.push(t);
+      }
+      if (cuts.length >= maxCuts) break;
+    }
+    return cuts;
+  } catch {
+    return [];
+  }
+}
+
+/**
  * Uses Gemini to plan N distinct viral clip segments + original Titles, SEO Descriptions & 15 Viral Tags
  * for ANY YouTube URL, then cuts all N 1080x1920 9:16 vertical clips with FFmpeg in one pass.
  */
@@ -271,17 +393,25 @@ export async function renderMultiClipsFromYouTubeUrl({
     }
   }
 
-  // 1. Fetch YouTube metadata FIRST (takes ~2s — avoids downloading a 30-60 min video upfront!)
-  const sourceMeta = await fetchYouTubeUrlMetadata(urlStr);
+  // 1. Fetch YouTube metadata + timestamped transcript in parallel (~2s) so Gemini analyzes REAL scenes & speech!
+  const [sourceMeta, transcriptWithTimes] = await Promise.all([
+    fetchYouTubeUrlMetadata(urlStr),
+    fetchYouTubeTranscriptWithTimestamps(urlStr),
+  ]);
   const isLongVideo = Number(sourceMeta.duration || 0) > 180;
   let tempSourcePath = null;
+  let sceneCuts = [];
 
   try {
     let totalDuration = Math.max(Number(sourceMeta.duration || 0), targetClipDur);
     if (!isLongVideo) {
       tempSourcePath = await downloadSourceVideoToTemp({ pageUrl: urlStr });
-      const probedDuration = await getVideoDurationSeconds(tempSourcePath);
+      const [probedDuration, detectedCuts] = await Promise.all([
+        getVideoDurationSeconds(tempSourcePath),
+        detectSceneCutsForFile(tempSourcePath),
+      ]);
       totalDuration = Math.max(probedDuration || sourceMeta.duration || targetClipDur, targetClipDur);
+      sceneCuts = detectedCuts;
     }
 
     // Compute default evenly-spaced non-overlapping timestamps INSIDE the main content body
@@ -317,13 +447,14 @@ A creator ("${ownerName}" ${ownerHandle ? `(${ownerHandle})` : ''}) is clipping 
 SOURCE VIDEO TITLE: ${sourceMeta.title}
 SOURCE VIDEO DURATION: ${totalDuration} seconds
 SOURCE CHAPTERS: ${chaptersText}
-SOURCE DESCRIPTION: ${sourceMeta.description.slice(0, 900)}
-SUGGESTED NON-OVERLAPPING START TIMES (sec): ${JSON.stringify(defaultStarts)}
+${sceneCuts.length ? `DETECTED VISUAL SCENE CUTS (sec): ${JSON.stringify(sceneCuts)}\n` : ''}${transcriptWithTimes ? `TIMESTAMPED TRANSCRIPT (analyze actual spoken moments before picking timestamps):\n${transcriptWithTimes}\n` : `SOURCE DESCRIPTION: ${sourceMeta.description.slice(0, 900)}\n`}FALLBACK ANCHOR TIMES (only if transcript is empty): ${JSON.stringify(defaultStarts)}
 
-Generate EXACTLY ${count} distinct, high-retention clip packages.
+Generate EXACTLY ${count} distinct, high-retention clip packages by analyzing the transcript & scenes above.
 RULES:
 - Each clip MUST have a unique startSeconds between ${minStart} and ${maxStart} (non-overlapping, distinct moments).
-- NEVER pick timestamps in the final ${outroMargin} seconds (YouTube end-screen/outro) or opening logo bumper.
+- ANALYZE THE TRANSCRIPT/SCENES FIRST: Pick the ${count} strongest self-contained action/story/revelation moments where an exciting hook begins right at startSeconds.
+- STRICTLY SKIP: opening host/anchor greetings ("welcome back", "today we are", sponsor/intro chatter), channel logo bumpers, AND closing outro/end-screen segments ("subscribe", "watch next", "thanks for watching").
+- NEVER pick timestamps in the final ${outroMargin} seconds (YouTube end-screen/outro) or opening logo/anchor intro.
 - Write ORIGINAL, high-CTR curiosity titles (<= 60 chars, include #Shorts for YouTube, concrete number/hook, zero filler).
 - Write "hookBanner": a 3-to-5 word ALL-CAPS visual hook banner to display in the first 3 seconds (e.g. "WAIT FOR THE GLITCH").
 - Write "commentQuestion": a short 1-sentence question asking viewers to debate in the comments (proven driver of replay + Shorts shelf push).
