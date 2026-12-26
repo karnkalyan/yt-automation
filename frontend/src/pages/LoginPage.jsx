@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Youtube,
   ShieldCheck,
@@ -465,11 +465,20 @@ export default function LoginPage() {
           </div>
 
           <div
-            className="mt-3 flex items-center justify-center gap-1.5 text-[11px]"
+            className="mt-3 flex items-center justify-center gap-3 text-[11px]"
             style={{ color: '#94a3b8' }}
           >
-            <Lock className="w-3 h-3" />
-            <span>Encrypted Operator Session</span>
+            <span className="inline-flex items-center gap-1">
+              <Lock className="w-3 h-3" /> Encrypted Operator Session
+            </span>
+            <span>·</span>
+            <Link to="/privacy" className="hover:underline" style={{ color: '#94a3b8' }}>
+              Privacy Policy
+            </Link>
+            <span>·</span>
+            <Link to="/terms" className="hover:underline" style={{ color: '#94a3b8' }}>
+              Terms
+            </Link>
           </div>
         </div>
       </div>
