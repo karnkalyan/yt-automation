@@ -1,4 +1,5 @@
 import { prisma, serializeBigInt } from '../config/db.js';
+import { generateMcpApiKey, hashPassword } from '../utils/crypto.js';
 import {
   getAdminIntegrationsView,
   updateIntegrationProvider,
@@ -76,6 +77,7 @@ export async function listUsers(_req, res) {
       email: true,
       name: true,
       role: true,
+      isVerified: true,
       createdAt: true,
       _count: {
         select: {
@@ -84,9 +86,60 @@ export async function listUsers(_req, res) {
         },
       },
     },
-    orderBy: { createdAt: 'asc' },
+    orderBy: [{ isVerified: 'asc' }, { createdAt: 'asc' }],
   });
   res.json({ users });
+}
+
+export async function verifyUserAccess(req, res) {
+  const { id } = req.params;
+  const isVerified = req.body?.isVerified !== undefined ? Boolean(req.body.isVerified) : true;
+  if (id === req.user.id && !isVerified) {
+    throw new AppError('You cannot unverify your own admin account.', 400);
+  }
+
+  const updated = await prisma.user.update({
+    where: { id },
+    data: { isVerified },
+    select: { id: true, email: true, name: true, role: true, isVerified: true },
+  });
+  res.json({
+    message: isVerified ? `${updated.email} verified for access.` : `${updated.email} access revoked.`,
+    user: updated,
+  });
+}
+
+export async function createVerifiedUser(req, res) {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const password = String(req.body?.password || '');
+  const name = String(req.body?.name || '').trim();
+  const role = String(req.body?.role || 'USER').toUpperCase() === 'ADMIN' ? 'ADMIN' : 'USER';
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new AppError('Valid email is required.', 400);
+  }
+  if (password.length < 6) {
+    throw new AppError('Password must be at least 6 characters.', 400);
+  }
+
+  const existing = await prisma.user.findUnique({ where: { email } });
+  if (existing) {
+    throw new AppError('A user with this email already exists.', 409);
+  }
+
+  const user = await prisma.user.create({
+    data: {
+      email,
+      name: name || email.split('@')[0],
+      passwordHash: hashPassword(password),
+      role,
+      isVerified: true,
+      mcpApiKey: generateMcpApiKey(),
+    },
+    select: { id: true, email: true, name: true, role: true, isVerified: true },
+  });
+
+  res.status(201).json({ message: `Verified user ${user.email} created.`, user });
 }
 
 export async function updateUserRole(req, res) {

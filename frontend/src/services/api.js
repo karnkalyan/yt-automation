@@ -65,6 +65,10 @@ export const api = {
   resetAdminIntegration: (provider) =>
     request(`/admin/integrations/${encodeURIComponent(provider)}`, { method: 'DELETE' }),
   listAdminUsers: () => request('/admin/users'),
+  createAdminUser: (payload) =>
+    request('/admin/users', { method: 'POST', body: payload }),
+  verifyAdminUser: (id, isVerified = true) =>
+    request(`/admin/users/${id}/verify`, { method: 'PATCH', body: { isVerified } }),
   updateAdminUserRole: (id, role) =>
     request(`/admin/users/${id}/role`, { method: 'PATCH', body: { role } }),
 

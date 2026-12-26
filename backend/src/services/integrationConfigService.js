@@ -146,15 +146,17 @@ export async function bootstrapAdminUser() {
             name: env.defaultAdminName || 'Admin',
             passwordHash: hashPassword(env.defaultAdminPassword),
             role: 'ADMIN',
+            isVerified: true,
             mcpApiKey: generateMcpApiKey(),
           },
         });
         logger.info(`Bootstrapped default admin account: ${env.defaultAdminEmail}`);
-      } else if (existing.role !== 'ADMIN' || !existing.passwordHash) {
+      } else if (existing.role !== 'ADMIN' || !existing.passwordHash || !existing.isVerified) {
         await prisma.user.update({
           where: { id: existing.id },
           data: {
             role: 'ADMIN',
+            isVerified: true,
             ...(existing.passwordHash ? {} : { passwordHash: hashPassword(env.defaultAdminPassword) }),
           },
         });
@@ -168,7 +170,7 @@ export async function bootstrapAdminUser() {
       if (firstUser) {
         await prisma.user.update({
           where: { id: firstUser.id },
-          data: { role: 'ADMIN' },
+          data: { role: 'ADMIN', isVerified: true },
         });
         logger.info(`Promoted initial user ${firstUser.email} to ADMIN.`);
       }

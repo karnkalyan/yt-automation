@@ -70,6 +70,12 @@ export default function AdminPanelPage() {
   const [newPassword, setNewPassword] = useState('');
   const [pwSaving, setPwSaving] = useState(false);
 
+  // Create Verified User
+  const [newUserName, setNewUserName] = useState('');
+  const [newUserEmail, setNewUserEmail] = useState('');
+  const [newUserPassword, setNewUserPassword] = useState('');
+  const [creatingUser, setCreatingUser] = useState(false);
+
   const showToast = (type, text) => {
     setToast({ type, text });
     setTimeout(() => setToast(null), 5000);
@@ -209,6 +215,37 @@ export default function AdminPanelPage() {
       loadData();
     } catch (err) {
       showToast('error', err.message);
+    }
+  }
+
+  async function handleVerifyUser(u, nextVerified) {
+    try {
+      const res = await api.verifyAdminUser(u.id, nextVerified);
+      showToast('success', res.message || 'Verification updated.');
+      loadData();
+    } catch (err) {
+      showToast('error', err.message);
+    }
+  }
+
+  async function handleCreateVerifiedUser(e) {
+    e.preventDefault();
+    setCreatingUser(true);
+    try {
+      const res = await api.createAdminUser({
+        name: newUserName,
+        email: newUserEmail,
+        password: newUserPassword,
+      });
+      setNewUserName('');
+      setNewUserEmail('');
+      setNewUserPassword('');
+      showToast('success', res.message || 'Verified user created.');
+      loadData();
+    } catch (err) {
+      showToast('error', err.message);
+    } finally {
+      setCreatingUser(false);
     }
   }
 
@@ -623,40 +660,110 @@ export default function AdminPanelPage() {
         </div>
 
         {isAdmin && (
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-            <h2 className="text-sm font-bold flex items-center gap-2 mb-1">
-              <Users className="w-4 h-4 text-emerald-400" />
-              Workspace Users ({usersList.length})
-            </h2>
-            <p className="text-xs text-slate-400 mb-4">
-              Manage who has Administrator access to edit platform OAuth credentials.
-            </p>
-            <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-              {usersList.map((u) => (
-                <div
-                  key={u.id}
-                  className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs"
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <div>
+              <h2 className="text-sm font-bold flex items-center gap-2 mb-1">
+                <Users className="w-4 h-4 text-emerald-400" />
+                Workspace Users &amp; Verification ({usersList.length})
+              </h2>
+              <p className="text-xs text-slate-400">
+                Only verified users can sign in. Approve pending registrations or add pre-verified users below.
+              </p>
+            </div>
+
+            <form onSubmit={handleCreateVerifiedUser} className="grid sm:grid-cols-3 gap-2">
+              <input
+                type="text"
+                value={newUserName}
+                onChange={(e) => setNewUserName(e.target.value)}
+                placeholder="Name"
+                required
+                className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-100 outline-none focus:ring-2 focus:ring-indigo-500/40"
+              />
+              <input
+                type="email"
+                value={newUserEmail}
+                onChange={(e) => setNewUserEmail(e.target.value)}
+                placeholder="Email"
+                required
+                className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-100 outline-none focus:ring-2 focus:ring-indigo-500/40"
+              />
+              <div className="flex gap-2">
+                <input
+                  type="password"
+                  value={newUserPassword}
+                  onChange={(e) => setNewUserPassword(e.target.value)}
+                  placeholder="Password"
+                  minLength={6}
+                  required
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-100 outline-none focus:ring-2 focus:ring-indigo-500/40"
+                />
+                <button
+                  type="submit"
+                  disabled={creatingUser}
+                  className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shrink-0 cursor-pointer"
                 >
-                  <div className="min-w-0">
-                    <div className="font-semibold truncate">{u.name || u.email}</div>
-                    <div className="text-[11px] text-slate-400 truncate">
-                      {u.email} · {u._count?.youtubeAccounts || 0} YT · {u._count?.socialAccounts || 0} Social
+                  {creatingUser ? '...' : 'Add'}
+                </button>
+              </div>
+            </form>
+
+            <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+              {usersList.map((u) => {
+                const verified = Boolean(u.isVerified || u.role === 'ADMIN');
+                return (
+                  <div
+                    key={u.id}
+                    className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold truncate">{u.name || u.email}</span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                            verified
+                              ? 'bg-emerald-500/15 text-emerald-400'
+                              : 'bg-amber-500/15 text-amber-400'
+                          }`}
+                        >
+                          {verified ? 'VERIFIED' : 'NOT VERIFIED'}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-slate-400 truncate">
+                        {u.email} · {u._count?.youtubeAccounts || 0} YT · {u._count?.socialAccounts || 0} Social
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {u.id !== user?.id && (
+                        <button
+                          type="button"
+                          onClick={() => handleVerifyUser(u, !verified)}
+                          className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border cursor-pointer ${
+                            verified
+                              ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-rose-500/15 hover:text-rose-400'
+                              : 'bg-emerald-600 border-emerald-500 text-white hover:bg-emerald-500'
+                          }`}
+                        >
+                          {verified ? 'Revoke' : 'Verify'}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={u.id === user?.id}
+                        onClick={() => handleToggleUserRole(u)}
+                        className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border cursor-pointer disabled:opacity-50 ${
+                          u.role === 'ADMIN'
+                            ? 'bg-indigo-500/15 border-indigo-500/40 text-indigo-400'
+                            : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
+                        }`}
+                      >
+                        {u.role}
+                      </button>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    disabled={u.id === user?.id}
-                    onClick={() => handleToggleUserRole(u)}
-                    className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border shrink-0 cursor-pointer disabled:opacity-50 ${
-                      u.role === 'ADMIN'
-                        ? 'bg-indigo-500/15 border-indigo-500/40 text-indigo-400'
-                        : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
-                    }`}
-                  >
-                    {u.role}
-                  </button>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}

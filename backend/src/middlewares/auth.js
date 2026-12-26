@@ -30,6 +30,7 @@ export async function requireAuth(req, res, next) {
         email: true,
         name: true,
         role: true,
+        isVerified: true,
         avatarUrl: true,
         mcpApiKey: true,
         createdAt: true,
@@ -65,6 +66,13 @@ export async function requireAuth(req, res, next) {
 
     if (!user) {
       return res.status(401).json({ error: 'User account not found.' });
+    }
+
+    if (!user.isVerified && user.role !== 'ADMIN') {
+      return res.status(403).json({
+        error: 'Account not verified. Please wait for an administrator to verify your account.',
+        code: 'NOT_VERIFIED',
+      });
     }
 
     const { passwordHash, ...safeUser } = user;

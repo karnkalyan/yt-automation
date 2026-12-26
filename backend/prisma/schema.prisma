@@ -52,6 +52,7 @@ model User {
   email           String           @unique
   passwordHash    String?          @db.VarChar(255)
   role            String           @default("USER") @db.VarChar(24)
+  isVerified      Boolean          @default(false)
   name            String?
   avatarUrl       String?          @db.Text
   mcpApiKey       String           @unique

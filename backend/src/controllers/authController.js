@@ -46,9 +46,11 @@ export async function registerWithEmail(req, res) {
     throw new AppError('An account with this email already exists. Please sign in.', 409);
   }
 
-  // First registered account automatically becomes ADMIN
+  // First registered account automatically becomes verified ADMIN; all others require Admin verification
   const existingUserCount = await prisma.user.count();
-  const role = existingUserCount === 0 ? 'ADMIN' : 'USER';
+  const isFirstUser = existingUserCount === 0;
+  const role = isFirstUser ? 'ADMIN' : 'USER';
+  const isVerified = isFirstUser;
 
   const user = await prisma.user.create({
     data: {
@@ -56,6 +58,7 @@ export async function registerWithEmail(req, res) {
       name: name || email.split('@')[0],
       passwordHash: hashPassword(password),
       role,
+      isVerified,
       mcpApiKey: generateMcpApiKey(),
     },
     include: {
@@ -64,11 +67,20 @@ export async function registerWithEmail(req, res) {
     },
   });
 
+  if (!user.isVerified) {
+    return res.status(201).json({
+      pendingVerification: true,
+      user: { id: user.id, email: user.email, name: user.name, isVerified: false },
+      message: 'Registration submitted. Your account is pending Admin verification before you can sign in.',
+    });
+  }
+
   const token = signUserJwt(user);
   res.status(201).json({
     token,
+    pendingVerification: false,
     user: sanitizeUserForClient(user),
-    message: role === 'ADMIN' ? 'Admin account created successfully.' : 'Account created successfully.',
+    message: 'Admin account created and verified.',
   });
 }
 
@@ -91,7 +103,7 @@ export async function loginWithEmail(req, res) {
   if (!user || !user.passwordHash) {
     throw new AppError(
       user && !user.passwordHash
-        ? 'This account was created via Google OAuth and has no password set yet. Sign in with Google or reset via Admin.'
+        ? 'This account has no password set yet. Sign in with Google or ask an Admin to set access.'
         : 'Invalid email or password.',
       401
     );
@@ -99,6 +111,13 @@ export async function loginWithEmail(req, res) {
 
   if (!verifyPassword(password, user.passwordHash)) {
     throw new AppError('Invalid email or password.', 401);
+  }
+
+  if (!user.isVerified && user.role !== 'ADMIN') {
+    return res.status(403).json({
+      error: 'Your account is not verified yet. Only admin-verified users can access the studio.',
+      code: 'NOT_VERIFIED',
+    });
   }
 
   const token = signUserJwt(user);
@@ -202,8 +221,9 @@ export async function handleGoogleCallback(req, res) {
     throw new AppError('Google account did not return an email address.', 400);
   }
 
-  // Use existing logged-in user when linking an extra channel; otherwise upsert user by Google email
+  // Use existing logged-in user when linking an extra channel; otherwise require verified user
   const totalUsers = linkedUser ? 1 : await prisma.user.count();
+  const isFirst = totalUsers === 0;
   const user =
     linkedUser ||
     (await prisma.user.upsert({
@@ -216,10 +236,19 @@ export async function handleGoogleCallback(req, res) {
         email: profile.email,
         name: profile.name || profile.email.split('@')[0],
         avatarUrl: profile.picture || null,
-        role: totalUsers === 0 ? 'ADMIN' : 'USER',
+        role: isFirst ? 'ADMIN' : 'USER',
+        isVerified: isFirst,
         mcpApiKey: generateMcpApiKey(),
       },
     }));
+
+  if (!linkedUser && !user.isVerified && user.role !== 'ADMIN') {
+    return res.redirect(
+      `${env.frontendUrl}/login?error=${encodeURIComponent(
+        'Account not verified. Only admin-verified users can access the studio.'
+      )}`
+    );
+  }
 
   // Fetch user's YouTube channel
   let ytAccount = null;
