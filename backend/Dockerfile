@@ -1,4 +1,4 @@
-FROM node:20-bookworm-slim
+FROM node:22-bookworm-slim
 
 # System dependencies: FFmpeg, Python 3, Chromium (for HyperFrames), fonts, SSL
 RUN apt-get update && apt-get install -y --no-install-recommends \
