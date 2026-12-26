@@ -26,20 +26,27 @@ service-account*.json
 *.pem
 *.key
 
-# Uploaded & generated media (persisted via Docker volume on VPS)
-backend/uploads/**
+# Uploaded & generated user media (persisted via Docker volume on VPS)
+# Keep built-in skill-previews GIFs and editor-templates packs in Git!
+backend/uploads/*
 !backend/uploads/.gitkeep
+!backend/uploads/skill-previews/
+!backend/uploads/skill-previews/**
+!backend/uploads/editor-templates/
+!backend/uploads/editor-templates/**
 
 # External third-party skill clones & zip archives (optional runtime assets)
 backend/external-skill/
 
-# Large media & binary artifacts
+# Large media & binary artifacts (except built-in editor-templates)
 *.mp4
+!backend/uploads/editor-templates/**/*.mp4
 *.mov
 *.mkv
 *.avi
 *.webm
 *.wav
+!backend/uploads/editor-templates/**/*.wav
 *.mp3
 *.m4a
 *.flac
