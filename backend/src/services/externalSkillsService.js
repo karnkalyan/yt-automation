@@ -1202,10 +1202,11 @@ function resolveUiCategory(skill) {
  */
 export function listAvailableVideoSkills() {
   const externalSkills = ALL_EXTERNAL_SKILL_SPECS.map((s) => {
-    const installed =
+    const hasLocalDocs =
       !s.docPaths ||
       s.docPaths.length === 0 ||
       s.docPaths.some((rel) => fs.existsSync(path.join(externalSkillsRoot, rel)));
+    const installed = Boolean(hasLocalDocs || s.fallbackDirective);
     const con = SKILL_VISUAL_CONSTITUTIONS[s.id];
     const uiCategory = resolveUiCategory(s);
     return {
