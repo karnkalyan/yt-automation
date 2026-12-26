@@ -4410,9 +4410,56 @@ export const KASHTRIX_MOTION_KIT_JS = `(function (global) {
     return el;
   }
 
+  function brandLogoSvg(brandName, size) {
+    var s = Number(size) || 44;
+    var key = String(brandName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    var wrap = function (svgBody, bg) {
+      return '<span style="display:inline-flex;align-items:center;justify-content:center;width:' + s + 'px;height:' + s + 'px;border-radius:' + Math.round(s * 0.24) + 'px;background:' + bg + ';flex-shrink:0;">' + svgBody + '</span>';
+    };
+    if (key.indexOf('youtube') !== -1 || key === 'yt') {
+      return wrap('<svg width="' + Math.round(s * 0.62) + '" height="' + Math.round(s * 0.62) + '" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4L15.9 12l-6.3 3.6z"/></svg>', '#FF0000');
+    }
+    if (key.indexOf('instagram') !== -1 || key === 'ig') {
+      return wrap('<svg width="' + Math.round(s * 0.58) + '" height="' + Math.round(s * 0.58) + '" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="#FFFFFF" stroke="none"/></svg>', 'linear-gradient(135deg,#F58529 0%,#DD2A7B 50%,#8134AF 100%)');
+    }
+    if (key.indexOf('facebook') !== -1 || key === 'fb') {
+      return wrap('<svg width="' + Math.round(s * 0.6) + '" height="' + Math.round(s * 0.6) + '" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"/></svg>', '#1877F2');
+    }
+    if (key.indexOf('tiktok') !== -1) {
+      return wrap('<svg width="' + Math.round(s * 0.58) + '" height="' + Math.round(s * 0.58) + '" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>', '#0F0F12');
+    }
+    if (key.indexOf('netflix') !== -1) {
+      return wrap('<svg width="' + Math.round(s * 0.55) + '" height="' + Math.round(s * 0.55) + '" viewBox="0 0 24 24"><path fill="#E50914" d="M5 2h4.2l5.6 13.4V2H19v20h-4.1L9.2 8.4V22H5V2z"/></svg>', '#141414');
+    }
+    if (key.indexOf('google') !== -1) {
+      return wrap('<svg width="' + Math.round(s * 0.58) + '" height="' + Math.round(s * 0.58) + '" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09A6.97 6.97 0 0 1 5.47 12c0-.72.13-1.43.37-2.09V7.07H2.18A11 11 0 0 0 1 12c0 1.77.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>', '#FFFFFF');
+    }
+    if (key.indexOf('apple') !== -1) {
+      return wrap('<svg width="' + Math.round(s * 0.56) + '" height="' + Math.round(s * 0.56) + '" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M16.36 1.64a4.4 4.4 0 0 1-1.05 3.16 3.8 3.8 0 0 1-3 1.38 4.1 4.1 0 0 1 1.08-3.07A4.6 4.6 0 0 1 16.36 1.64zm3.54 14.56c-.45 1.04-.99 2-1.7 2.91-.83 1.06-1.56 1.6-2.32 1.6-.62 0-1.45-.41-2.4-.41-.98 0-1.84.42-2.48.42-.78 0-1.57-.58-2.44-1.69-1.35-1.74-2.38-4.42-2.38-6.97 0-4.1 2.66-6.27 5.27-6.27 1.39 0 2.55.91 3.42.91.83 0 2.13-.96 3.71-.96.61 0 2.75.06 4.18 2.12-.11.07-2.49 1.45-2.46 4.35.03 3.46 3.04 4.62 3.07 4.63-.03.09-.48 1.66-1.47 3.36z"/></svg>', '#111827');
+    }
+    if (key.indexOf('mcdonald') !== -1) {
+      return wrap('<svg width="' + Math.round(s * 0.62) + '" height="' + Math.round(s * 0.62) + '" viewBox="0 0 24 24" fill="none" stroke="#FFC72C" stroke-width="2.7" stroke-linecap="round"><path d="M4 20C4 9 7.5 4 9.5 4s2.5 5 2.5 13c0-8 1-13 2.5-13S20 9 20 20"/></svg>', '#DA291C');
+    }
+    if (key.indexOf('whatsapp') !== -1) {
+      return wrap('<svg width="' + Math.round(s * 0.58) + '" height="' + Math.round(s * 0.58) + '" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M12 2a10 10 0 0 0-8.5 15.2L2 22l4.9-1.4A10 10 0 1 0 12 2zm5.2 14.1c-.2.6-1.2 1.1-1.7 1.2-.5.1-1.1.1-1.8-.1a14 14 0 0 1-5.8-5.1c-.5-.7-.9-1.5-.9-2.3 0-.8.4-1.4.8-1.8.2-.2.5-.3.7-.3h.5c.2 0 .4.1.5.4l.7 1.7c.1.2 0 .4-.1.6l-.4.5c-.1.2-.2.3-.1.5a7.4 7.4 0 0 0 3.1 2.8c.2.1.4.1.5-.1l.6-.7c.2-.2.4-.2.6-.1l1.7.8c.2.1.4.3.4.5 0 .2 0 .7-.2 1.1z"/></svg>', '#25D366');
+    }
+    if (key.indexOf('stripe') !== -1) {
+      return wrap('<svg width="' + Math.round(s * 0.54) + '" height="' + Math.round(s * 0.54) + '" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M13.5 9.2c0-.9.8-1.3 2-1.3 1.7 0 3.8.5 5.4 1.4V4.6A14.2 14.2 0 0 0 15.5 3.5c-4.4 0-7.4 2.3-7.4 6.1 0 6 8.3 5 8.3 7.6 0 1.1-1 1.4-2.3 1.4-2 0-4.5-.8-6.4-2v4.8c2.1.9 4.3 1.3 6.4 1.3 4.5 0 7.7-2.2 7.7-6.1 0-6.4-8.3-5.2-8.3-7.4z"/></svg>', '#635BFF');
+    }
+    if (key.indexOf('openai') !== -1 || key.indexOf('chatgpt') !== -1) {
+      return wrap('<svg width="' + Math.round(s * 0.58) + '" height="' + Math.round(s * 0.58) + '" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/></svg>', '#10A37F');
+    }
+    if (key.indexOf('kashtrix') !== -1) {
+      return wrap('<svg width="' + Math.round(s * 0.62) + '" height="' + Math.round(s * 0.62) + '" viewBox="0 0 42 32" fill="none"><path d="M2 8C10 8 13 24 21 24C29 24 32 8 40 8" stroke="#A78BFA" stroke-width="3" stroke-linecap="round"/><path d="M2 24C10 24 13 8 21 8C29 8 32 24 40 24" stroke="#F472B6" stroke-width="3" stroke-linecap="round"/><circle cx="21" cy="16" r="5" fill="#FFFFFF"/><polygon points="19.5,13.5 19.5,18.5 23.8,16" fill="#3B0764"/></svg>', '#2B0D3A');
+    }
+    var abbr = String(brandName || 'BR').slice(0, 2).toUpperCase();
+    return wrap('<span style="color:#FFFFFF;font-weight:900;font-size:' + Math.round(s * 0.38) + 'px;font-family:Poppins,sans-serif;">' + abbr + '</span>', '#6D28D9');
+  }
+
   const _rawKashtrixFX = {
     mulberry32: mulberry32,
     mountLucideIcons: mountLucideIcons,
+    brandLogoSvg: brandLogoSvg,
     blurHighlight: blurHighlight,
     shatterType: shatterType,
     splitTextReveal: splitTextReveal,
